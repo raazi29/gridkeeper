@@ -30,6 +30,7 @@
 //! - `agent_browser` shared browser for agents (a tab each): MCP helper mode, CDP pipe, take-over, confirmations
 //! - `logging` / `redact` structured logs with secret redaction
 //! - `webview_guard` reload / rebuild the main window when a WebView2 process dies
+//! - `hang_watch`  rebuild the main window when its UI thread is stuck waiting on a stalled WebView2
 
 pub mod accounts;
 pub mod agent_browser;
@@ -42,6 +43,7 @@ pub mod commands;
 pub mod diagnostics;
 pub mod git;
 pub mod gpu;
+pub mod hang_watch;
 pub mod logging;
 pub mod merge;
 pub mod memguard;
@@ -156,6 +158,8 @@ pub fn run() {
             if let Some(w) = webview_guard::main_webview(app.handle()) {
                 webview_guard::install(&w);
             }
+            // UI hang watchdog: setup runs on the UI thread, whose wait chain it samples.
+            hang_watch::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
