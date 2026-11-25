@@ -23,8 +23,9 @@ export function graphifyPaths(projectDir: string): CodeMap {
 /** The sentence added to a starter prompt. Pure. */
 export function codeMapLine(m: CodeMap): string {
   return (
-    `Code map: before searching the code, read ${m.report} (architecture overview) and look things up in ${m.graph} ` +
-    "to find the files you need, instead of grepping or opening many files. It may be a little behind your branch."
+    `Code map: before searching the code, read ${m.report} (architecture overview) to find the files you need ` +
+    `instead of grepping or opening many files. ${m.graph} is large: search it for a symbol name, never open it whole. ` +
+    "The map may be a little behind your branch."
   );
 }
 

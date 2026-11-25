@@ -4,7 +4,7 @@ import { COMPACT_TEXT, DEFAULT_PREFS, clearCommand, handoffNotePath, noteRequest
 
 const meter = (over: Partial<SessionMeter> = {}): SessionMeter => ({
   sessionId: "s1" as SessionId,
-  status: "ok" as SessionMeter["status"],
+  status: "metered",
   note: null,
   chained: false,
   claudeSessionId: "conv-a",
@@ -24,14 +24,13 @@ const meter = (over: Partial<SessionMeter> = {}): SessionMeter => ({
 });
 
 describe("context saver", () => {
-  it("supports Claude and Codex only, with their own new-conversation command", () => {
+  it("supports Claude Code only (documented /clear and /compact <instructions>)", () => {
     expect(supportsContextSaver("claude")).toBe(true);
-    expect(supportsContextSaver("codex")).toBe(true);
+    expect(supportsContextSaver("codex")).toBe(false);
     expect(supportsContextSaver("powershell")).toBe(false);
     expect(supportsContextSaver("generic")).toBe(false);
     expect(supportsContextSaver(null)).toBe(false);
     expect(clearCommand("claude")).toBe("/clear");
-    expect(clearCommand("codex")).toBe("/new");
   });
 
   it("puts the note in the project's .gridkeeper/handoff folder, named after the session", () => {
@@ -50,6 +49,11 @@ describe("context saver", () => {
     expect(shouldSuggest(meter({ contextPct: 90 }), DEFAULT_PREFS, seen)).toBeNull();
     // a /clear starts a new conversation id: eligible again
     expect(shouldSuggest(meter({ contextPct: 90, claudeSessionId: "conv-b" }), DEFAULT_PREFS, seen)).toBe("s1:conv-b");
+  });
+
+  it("never suggests from an earlier run's data (status not metered)", () => {
+    expect(shouldSuggest(meter({ contextPct: 95, status: "unknown" }), DEFAULT_PREFS, new Set())).toBeNull();
+    expect(shouldSuggest(meter({ contextPct: 95, status: "customSettings" }), DEFAULT_PREFS, new Set())).toBeNull();
   });
 
   it("never suggests when off or without data", () => {

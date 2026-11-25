@@ -62,17 +62,29 @@ export async function checkOverlaps(workspaceId?: string | null): Promise<void> 
   const ws = (workspaceId ? s.persisted.workspaces.find((w) => w.id === workspaceId) : undefined) ?? selectActiveWorkspace(s);
   if (!ws) return;
   const ids = new Set(ws.groups.flatMap((g) => g.sessionIds));
+  const metas = s.persisted.sessions.filter((m) => ids.has(m.id) && m.kind !== "browser" && m.agent !== "powershell" && evidencePath(m));
+  // Group by checkout (the repository / worktree root), so two agents in subfolders of one checkout are one entry.
+  const roots = await Promise.all(
+    metas.map(async (m) => {
+      const p = evidencePath(m)!;
+      try {
+        const g = await ipc.gitInfo(p);
+        return g.isRepo && g.root ? g.root : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
   const byPath = new Map<string, { path: string; ids: SessionId[]; names: string[] }>();
-  for (const m of s.persisted.sessions) {
-    if (!ids.has(m.id) || m.kind === "browser" || m.agent === "powershell") continue;
-    const p = evidencePath(m);
-    if (!p) continue;
-    const k = pathKey(p);
-    const e = byPath.get(k) ?? { path: p, ids: [], names: [] };
+  metas.forEach((m, i) => {
+    const root = roots[i];
+    if (!root) return;
+    const k = pathKey(root);
+    const e = byPath.get(k) ?? { path: root, ids: [], names: [] };
     e.ids.push(m.id);
     e.names.push(m.name);
     byPath.set(k, e);
-  }
+  });
   if (byPath.size < 2) {
     notify("info", t("overlaps.needTwo"));
     return;

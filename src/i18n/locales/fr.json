@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Passer le relais…",
   "settings.agents.contextSaver": "Économiseur de contexte",
   "settings.agents.contextSaverLabel": "Proposer un relais quand le contexte d’un volet Claude devient élevé",
-  "settings.agents.contextSaverHint": "Nécessite le compteur de coût. Rien n’est tapé avant votre confirmation ; le menu de session propose Contexte › Passer le relais et repartir à zéro et Compacter maintenant pour les volets Claude et Codex.",
+  "settings.agents.contextSaverHint": "Nécessite le compteur de coût. Rien n’est tapé avant votre confirmation ; le menu de session propose Contexte › Passer le relais et repartir à zéro et Compacter maintenant pour les volets Claude.",
   "settings.agents.contextSaverPct": "Proposer à partir de",
   "mcNode.menu.startAgent": "Lancer un agent sur cette tâche…",
   "newSession.titleTask": "Lancer un agent sur une tâche",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Modifications qui se chevauchent ({count})",
   "overlaps.message": "Ces agents modifient les mêmes fichiers sur leurs branches ou dans du travail non commité. Coordonnez-les maintenant pour éviter un conflit de fusion plus tard.",
   "overlaps.messageAction": "Leur écrire…",
-  "overlaps.what": "agents dont les modifications se chevauchent"
+  "overlaps.what": "agents dont les modifications se chevauchent",
+  "contextSaver.notRunning": "{name} n’est pas en cours d’exécution.",
+  "contextSaver.compact.title": "Compacter la conversation de « {name} » ?",
+  "contextSaver.compact.message": "Gridkeeper tapera ceci dans le volet. Claude Code résume alors la conversation et continue avec ce résumé.",
+  "contextSaver.compact.confirm": "Compacter"
 }

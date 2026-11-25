@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "引き継ぐ…",
   "settings.agents.contextSaver": "コンテキスト節約",
   "settings.agents.contextSaverLabel": "Claude ペインのコンテキストが多くなったら引き継ぎを提案",
-  "settings.agents.contextSaverHint": "コストメーターが必要です。確認するまで何も入力されません。セッションメニューには Claude と Codex のペイン用に「コンテキスト › 引き継いで新しく始める」と「今すぐ圧縮」があります。",
+  "settings.agents.contextSaverHint": "コストメーターが必要です。確認するまで何も入力されません。セッションメニューには Claude のペイン用に「コンテキスト › 引き継いで新しく始める」と「今すぐ圧縮」があります。",
   "settings.agents.contextSaverPct": "提案するしきい値",
   "mcNode.menu.startAgent": "このタスクでエージェントを開始…",
   "newSession.titleTask": "タスクでエージェントを開始",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "重なる編集 ({count})",
   "overlaps.message": "これらのエージェントは、ブランチまたは未コミットの作業で同じファイルを変更しています。後でマージ競合にならないよう、今のうちに調整してください。",
   "overlaps.messageAction": "メッセージを送る…",
-  "overlaps.what": "編集が重なっているエージェント"
+  "overlaps.what": "編集が重なっているエージェント",
+  "contextSaver.notRunning": "{name} は実行されていません。",
+  "contextSaver.compact.title": "「{name}」の会話を圧縮しますか?",
+  "contextSaver.compact.message": "Gridkeeper がこれをペインに入力します。Claude Code が会話を要約し、その要約で作業を続けます。",
+  "contextSaver.compact.confirm": "圧縮"
 }

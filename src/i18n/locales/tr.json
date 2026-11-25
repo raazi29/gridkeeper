@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Devret…",
   "settings.agents.contextSaver": "Bağlam tasarrufu",
   "settings.agents.contextSaverLabel": "Bir Claude bölmesinin bağlamı dolarken devir öner",
-  "settings.agents.contextSaverHint": "Maliyet ölçerini gerektirir. Siz onaylamadan hiçbir şey yazılmaz; oturum menüsünde Claude ve Codex bölmeleri için Bağlam › Devret ve baştan başla ile Şimdi sıkıştır bulunur.",
+  "settings.agents.contextSaverHint": "Maliyet ölçerini gerektirir. Siz onaylamadan hiçbir şey yazılmaz; oturum menüsünde Claude bölmeleri için Bağlam › Devret ve baştan başla ile Şimdi sıkıştır bulunur.",
   "settings.agents.contextSaverPct": "Şu düzeyde öner",
   "mcNode.menu.startAgent": "Bu görev için ajan başlat…",
   "newSession.titleTask": "Bir görev için ajan başlat",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Çakışan düzenlemeler ({count})",
   "overlaps.message": "Bu ajanlar dallarında veya commit edilmemiş işlerinde aynı dosyaları değiştiriyor. Sonradan birleştirme çakışması yaşamamak için onları şimdi koordine edin.",
   "overlaps.messageAction": "Mesaj gönder…",
-  "overlaps.what": "düzenlemeleri çakışan ajanlar"
+  "overlaps.what": "düzenlemeleri çakışan ajanlar",
+  "contextSaver.notRunning": "{name} çalışmıyor.",
+  "contextSaver.compact.title": "“{name}” konuşması sıkıştırılsın mı?",
+  "contextSaver.compact.message": "Gridkeeper bunu bölmeye yazacak. Claude Code ardından konuşmayı özetler ve özetle çalışmaya devam eder.",
+  "contextSaver.compact.confirm": "Sıkıştır"
 }

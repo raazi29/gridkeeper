@@ -2,8 +2,9 @@
 // context pays for that on each call. Two ways out, both started by the user:
 // - "Hand off & start fresh": the agent writes a short handoff note (goal, done, next, files, decisions) to
 //   <project>/.gridkeeper/handoff/<name>.md; once it has finished that turn Gridkeeper asks you, then types
-//   /clear (Claude) or /new (Codex) and a single line telling the fresh conversation to read the note.
-// - "Compact now": types /compact with instructions on what to keep.
+//   /clear and a single line telling the fresh conversation to read the note.
+// - "Compact now": after a confirmation, types /compact with instructions on what to keep.
+// Claude Code only for now (its /clear and /compact <instructions> are documented; other CLIs differ).
 // With the cost meter on, a Claude pane that crosses the threshold gets one suggestion toast per conversation.
 // Rules: nothing is typed while the agent is working or asking something (handoffBlocker), /clear only after
 // your confirmation, Gridkeeper never reads the transcript or the note (the agent writes and reads it), and
@@ -14,7 +15,7 @@ import { errorMessage, ipc } from "../lib/ipc";
 import { slugify } from "../lib/missionDoc";
 import type { AgentKind, SessionId, SessionMeter } from "../lib/types";
 import { recordActivity, sessionLabelOf } from "../store/activity";
-import { useApp } from "../store/appStore";
+import { isLive, useApp } from "../store/appStore";
 import { useAttention, type AttnState } from "../store/attention";
 import { useMeter } from "../store/meter";
 import { actionToast, confirmDialog } from "../store/uiStore";
@@ -57,13 +58,13 @@ export function writePrefs(p: ContextSaverPrefs): void {
 
 // ---- pure helpers (unit-tested) -------------------------------------------------------------------
 
-/** Agents whose CLI has a "new conversation" and a "compact" slash command. */
-export function supportsContextSaver(agent: AgentKind | null | undefined): agent is "claude" | "codex" {
-  return agent === "claude" || agent === "codex";
+/** Agents whose CLI has a documented /clear and /compact <instructions>: Claude Code. */
+export function supportsContextSaver(agent: AgentKind | null | undefined): agent is "claude" {
+  return agent === "claude";
 }
 
-export function clearCommand(agent: "claude" | "codex"): string {
-  return agent === "codex" ? "/new" : "/clear";
+export function clearCommand(_agent: "claude"): string {
+  return "/clear";
 }
 
 /** Where the note goes: the workspace's project folder (its .gridkeeper/ ignores itself), else the pane's cwd. */
@@ -95,9 +96,12 @@ export const COMPACT_TEXT =
   "/compact Keep the goal, the current task and next steps, files touched, decisions and their reasons, and " +
   "open questions. Drop raw tool output, logs and file contents that can be read again.";
 
-/** Should `m` (a Claude pane's meter) trigger a suggestion now? `seen` holds the conversations already suggested. */
+/**
+ * Should `m` (a Claude pane's meter) trigger a suggestion now? Only for data from this app run's launch
+ * (status "metered"; a snapshot of an earlier run is "unknown"). `seen` holds conversations already suggested.
+ */
 export function shouldSuggest(m: SessionMeter | undefined, prefs: ContextSaverPrefs, seen: ReadonlySet<string>): string | null {
-  if (prefs.mode === "off" || !m || m.contextPct == null || m.contextPct < prefs.pct) return null;
+  if (prefs.mode === "off" || !m || m.status !== "metered" || m.contextPct == null || m.contextPct < prefs.pct) return null;
   const key = `${m.sessionId}:${m.claudeSessionId ?? "?"}`;
   return seen.has(key) ? null : key;
 }
@@ -119,26 +123,35 @@ function log(id: SessionId, level: "info" | "error", message: string, result: st
   recordActivity({ sessionId: id, sessionName: l.name, role: l.role, agent: l.agent, kind: "broadcast", level, message, result });
 }
 
-/** Resolves when the session has worked on the line just sent and is quiet again (false on timeout / exit). */
+/**
+ * Resolves true when the session has worked on the line just sent and finished its turn (idle / done). A
+ * permission prompt in between ("waiting", e.g. to allow the file write) is waited through: you answer it in
+ * the pane. False on an error state, exit or timeout.
+ */
 function waitForTurn(id: SessionId, timeoutMs = TURN_TIMEOUT_MS): Promise<boolean> {
   return new Promise((resolve) => {
     let sawWorking = useAttention.getState().sessions[id]?.state === "working";
-    const quiet = (s: AttnState | undefined) => s === "idle" || s === "done" || s === "waiting" || s === "error";
+    const finished = (s: AttnState | undefined) => s === "idle" || s === "done";
     const finish = (ok: boolean) => {
       clearTimeout(timer);
       clearTimeout(fallback);
       unsub();
+      unsubApp();
       resolve(ok);
     };
     const unsub = useAttention.subscribe((st) => {
       const s = st.sessions[id]?.state;
-      if (s === "working") sawWorking = true;
-      else if (sawWorking && quiet(s)) finish(true);
+      if (s === "working" || s === "waiting") sawWorking = true;
+      else if (s === "error") finish(false);
+      else if (sawWorking && finished(s)) finish(isLive(useApp.getState().runtime[id]));
+    });
+    const unsubApp = useApp.subscribe((st, prev) => {
+      if (st.runtime[id] !== prev.runtime[id] && !isLive(st.runtime[id])) finish(false);
     });
     const timer = setTimeout(() => finish(false), timeoutMs);
     // An agent that answers before any "working" event reaches us: accept quiet after a short grace period.
     const fallback = setTimeout(() => {
-      if (!sawWorking && quiet(useAttention.getState().sessions[id]?.state)) finish(true);
+      if (!sawWorking && finished(useAttention.getState().sessions[id]?.state)) finish(true);
     }, 15000);
   });
 }
@@ -151,6 +164,10 @@ function metaOf(id: SessionId) {
 export async function handoffAndStartFresh(id: SessionId): Promise<void> {
   const meta = metaOf(id);
   if (!meta || !supportsContextSaver(meta.agent) || busy.has(id)) return;
+  if (!isLive(useApp.getState().runtime[id])) {
+    notify("info", t("contextSaver.notRunning", { name: meta.name }));
+    return;
+  }
   const notePath = handoffNotePath(projectDirOfSession(id), meta.name);
   const ok = await confirmDialog({
     title: t("contextSaver.start.title", { name: meta.name }),
@@ -201,6 +218,13 @@ export async function handoffAndStartFresh(id: SessionId): Promise<void> {
 export async function compactNow(id: SessionId): Promise<void> {
   const meta = metaOf(id);
   if (!meta || !supportsContextSaver(meta.agent) || busy.has(id)) return;
+  const ok = await confirmDialog({
+    title: t("contextSaver.compact.title", { name: meta.name }),
+    message: t("contextSaver.compact.message"),
+    detail: COMPACT_TEXT,
+    confirmLabel: t("contextSaver.compact.confirm"),
+  });
+  if (!ok) return;
   const blocker = await handoffBlocker(id);
   if (blocker) {
     notify("warn", blocker, 6000);
@@ -230,7 +254,7 @@ export function installContextSaver(): () => void {
       seen.add(key);
       const id = sid as SessionId;
       const meta = metaOf(id);
-      if (!meta || meta.agent !== "claude") continue;
+      if (!meta || meta.agent !== "claude" || !isLive(useApp.getState().runtime[id])) continue;
       actionToast(
         {
           kind: "info",

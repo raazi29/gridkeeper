@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "交接…",
   "settings.agents.contextSaver": "上下文节省",
   "settings.agents.contextSaverLabel": "Claude 窗格的上下文偏高时建议交接",
-  "settings.agents.contextSaverHint": "需要开启费用计量。你确认之前不会输入任何内容;会话菜单为 Claude 和 Codex 窗格提供“上下文 › 交接并重新开始”和“立即压缩”。",
+  "settings.agents.contextSaverHint": "需要开启费用计量。你确认之前不会输入任何内容;会话菜单为 Claude 窗格提供“上下文 › 交接并重新开始”和“立即压缩”。",
   "settings.agents.contextSaverPct": "建议阈值",
   "mcNode.menu.startAgent": "为此任务启动代理…",
   "newSession.titleTask": "为任务启动代理",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "重叠的修改({count})",
   "overlaps.message": "这些代理在各自的分支或未提交的工作中修改了相同的文件。现在协调好,以免之后出现合并冲突。",
   "overlaps.messageAction": "给他们发消息…",
-  "overlaps.what": "修改重叠的代理"
+  "overlaps.what": "修改重叠的代理",
+  "contextSaver.notRunning": "{name} 未在运行。",
+  "contextSaver.compact.title": "压缩“{name}”的对话?",
+  "contextSaver.compact.message": "Gridkeeper 会把这段内容输入到窗格中。随后 Claude Code 会总结对话,并基于总结继续工作。",
+  "contextSaver.compact.confirm": "压缩"
 }

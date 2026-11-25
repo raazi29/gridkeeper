@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Передать дела…",
   "settings.agents.contextSaver": "Экономия контекста",
   "settings.agents.contextSaverLabel": "Предлагать передачу дел, когда контекст панели Claude заполняется",
-  "settings.agents.contextSaverHint": "Нужен счётчик стоимости. Ничего не вводится без вашего подтверждения; в меню сеанса есть Контекст › Передать дела и начать заново и Сжать сейчас для панелей Claude и Codex.",
+  "settings.agents.contextSaverHint": "Нужен счётчик стоимости. Ничего не вводится без вашего подтверждения; в меню сеанса есть Контекст › Передать дела и начать заново и Сжать сейчас для панелей Claude.",
   "settings.agents.contextSaverPct": "Предлагать от",
   "mcNode.menu.startAgent": "Запустить агента на эту задачу…",
   "newSession.titleTask": "Запустить агента на задачу",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Пересекающиеся правки ({count})",
   "overlaps.message": "Эти агенты меняют одни и те же файлы в своих ветках или в незакоммиченной работе. Согласуйте их сейчас, чтобы избежать конфликта слияния позже.",
   "overlaps.messageAction": "Написать им…",
-  "overlaps.what": "агенты с пересекающимися правками"
+  "overlaps.what": "агенты с пересекающимися правками",
+  "contextSaver.notRunning": "{name} не запущен.",
+  "contextSaver.compact.title": "Сжать разговор «{name}»?",
+  "contextSaver.compact.message": "Gridkeeper введёт это в панель. Затем Claude Code кратко изложит разговор и продолжит работу с этим изложением.",
+  "contextSaver.compact.confirm": "Сжать"
 }

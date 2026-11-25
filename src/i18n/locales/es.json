@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Traspasar…",
   "settings.agents.contextSaver": "Ahorro de contexto",
   "settings.agents.contextSaverLabel": "Sugerir un traspaso cuando el contexto de un panel de Claude sea alto",
-  "settings.agents.contextSaverHint": "Requiere el medidor de coste. No se escribe nada hasta que confirmes; el menú de sesión tiene Contexto › Traspasar y empezar de cero y Compactar ahora para paneles de Claude y Codex.",
+  "settings.agents.contextSaverHint": "Requiere el medidor de coste. No se escribe nada hasta que confirmes; el menú de sesión tiene Contexto › Traspasar y empezar de cero y Compactar ahora para paneles de Claude.",
   "settings.agents.contextSaverPct": "Sugerir a partir de",
   "mcNode.menu.startAgent": "Iniciar un agente para esta tarea…",
   "newSession.titleTask": "Iniciar un agente para una tarea",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Ediciones solapadas ({count})",
   "overlaps.message": "Estos agentes cambian los mismos archivos en sus ramas o en trabajo sin confirmar. Coordínalos ahora para evitar un conflicto de fusión después.",
   "overlaps.messageAction": "Enviarles un mensaje…",
-  "overlaps.what": "agentes con ediciones solapadas"
+  "overlaps.what": "agentes con ediciones solapadas",
+  "contextSaver.notRunning": "{name} no se está ejecutando.",
+  "contextSaver.compact.title": "¿Compactar la conversación de «{name}»?",
+  "contextSaver.compact.message": "Gridkeeper escribirá esto en el panel. Claude Code resume entonces la conversación y sigue trabajando con el resumen.",
+  "contextSaver.compact.confirm": "Compactar"
 }

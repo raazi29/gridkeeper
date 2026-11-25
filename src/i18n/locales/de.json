@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Übergeben…",
   "settings.agents.contextSaver": "Kontextsparer",
   "settings.agents.contextSaverLabel": "Übergabe vorschlagen, wenn der Kontext eines Claude-Bereichs hoch wird",
-  "settings.agents.contextSaverHint": "Benötigt die Kostenanzeige. Nichts wird getippt, bevor Sie bestätigen; das Sitzungsmenü enthält Kontext › Übergeben & neu starten und Jetzt komprimieren für Claude- und Codex-Bereiche.",
+  "settings.agents.contextSaverHint": "Benötigt die Kostenanzeige. Nichts wird getippt, bevor Sie bestätigen; das Sitzungsmenü enthält Kontext › Übergeben & neu starten und Jetzt komprimieren für Claude-Bereiche.",
   "settings.agents.contextSaverPct": "Vorschlagen ab",
   "mcNode.menu.startAgent": "Agenten für diese Aufgabe starten…",
   "newSession.titleTask": "Agenten für eine Aufgabe starten",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Überschneidende Änderungen ({count})",
   "overlaps.message": "Diese Agenten ändern dieselben Dateien auf ihren Branches oder in nicht committeter Arbeit. Stimmen Sie sie jetzt ab, um später einen Merge-Konflikt zu vermeiden.",
   "overlaps.messageAction": "Nachricht senden…",
-  "overlaps.what": "Agenten mit überschneidenden Änderungen"
+  "overlaps.what": "Agenten mit überschneidenden Änderungen",
+  "contextSaver.notRunning": "{name} läuft nicht.",
+  "contextSaver.compact.title": "Unterhaltung von „{name}“ komprimieren?",
+  "contextSaver.compact.message": "Gridkeeper tippt dies in den Bereich. Claude Code fasst die Unterhaltung dann zusammen und arbeitet mit der Zusammenfassung weiter.",
+  "contextSaver.compact.confirm": "Komprimieren"
 }

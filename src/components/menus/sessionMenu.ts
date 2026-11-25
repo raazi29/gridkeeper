@@ -249,7 +249,7 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
   // ---- lifecycle
   items.push("separator");
   const conv = isConversational(st.agent);
-  if (st.live && conv) {
+  if (st.live && st.agent === "claude") {
     items.push({
       label: t("menu.session.context"),
       children: [

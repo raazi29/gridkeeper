@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "تسليم…",
   "settings.agents.contextSaver": "موفّر السياق",
   "settings.agents.contextSaverLabel": "اقترح التسليم عندما يرتفع سياق لوحة Claude",
-  "settings.agents.contextSaverHint": "يتطلب عدّاد التكلفة. لا يُكتب شيء قبل تأكيدك؛ تحتوي قائمة الجلسة على السياق › التسليم والبدء من جديد واضغط الآن للوحات Claude وCodex.",
+  "settings.agents.contextSaverHint": "يتطلب عدّاد التكلفة. لا يُكتب شيء قبل تأكيدك؛ تحتوي قائمة الجلسة على السياق › التسليم والبدء من جديد واضغط الآن للوحات Claude.",
   "settings.agents.contextSaverPct": "اقترح عند",
   "mcNode.menu.startAgent": "تشغيل وكيل على هذه المهمة…",
   "newSession.titleTask": "تشغيل وكيل على مهمة",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "تعديلات متداخلة ({count})",
   "overlaps.message": "يغيّر هؤلاء الوكلاء الملفات نفسها في فروعهم أو في عمل غير مثبت. نسّق بينهم الآن لتجنب تعارض الدمج لاحقًا.",
   "overlaps.messageAction": "راسلهم…",
-  "overlaps.what": "الوكلاء ذوو التعديلات المتداخلة"
+  "overlaps.what": "الوكلاء ذوو التعديلات المتداخلة",
+  "contextSaver.notRunning": "{name} لا يعمل.",
+  "contextSaver.compact.title": "ضغط محادثة «{name}»؟",
+  "contextSaver.compact.message": "سيكتب Gridkeeper هذا في اللوحة. بعدها يلخّص Claude Code المحادثة ويواصل العمل بالملخص.",
+  "contextSaver.compact.confirm": "اضغط"
 }

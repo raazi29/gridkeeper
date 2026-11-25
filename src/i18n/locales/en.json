@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Hand off…",
   "settings.agents.contextSaver": "Context saver",
   "settings.agents.contextSaverLabel": "Suggest a handoff when a Claude pane’s context runs high",
-  "settings.agents.contextSaverHint": "Needs the cost meter. Nothing is typed until you confirm; the session menu has Context › Hand off & start fresh and Compact now for Claude and Codex panes.",
+  "settings.agents.contextSaverHint": "Needs the cost meter. Nothing is typed until you confirm; the session menu has Context › Hand off & start fresh and Compact now for Claude panes.",
   "settings.agents.contextSaverPct": "Suggest at",
   "mcNode.menu.startAgent": "Start an agent on this task…",
   "newSession.titleTask": "Start an agent on a task",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Overlapping edits ({count})",
   "overlaps.message": "These agents change the same files on their branches or in uncommitted work. Coordinate them now to avoid a merge conflict later.",
   "overlaps.messageAction": "Message them…",
-  "overlaps.what": "agents with overlapping edits"
+  "overlaps.what": "agents with overlapping edits",
+  "contextSaver.notRunning": "{name} is not running.",
+  "contextSaver.compact.title": "Compact the conversation of “{name}”?",
+  "contextSaver.compact.message": "Gridkeeper will type this into the pane. Claude Code then summarises the conversation and keeps working with the summary.",
+  "contextSaver.compact.confirm": "Compact"
 }

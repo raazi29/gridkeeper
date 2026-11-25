@@ -3027,7 +3027,7 @@
   "contextSaver.toast.action": "Passar o bastão…",
   "settings.agents.contextSaver": "Economia de contexto",
   "settings.agents.contextSaverLabel": "Sugerir uma passagem quando o contexto de um painel do Claude ficar alto",
-  "settings.agents.contextSaverHint": "Requer o medidor de custo. Nada é digitado antes da sua confirmação; o menu da sessão tem Contexto › Passar o bastão e recomeçar e Compactar agora para painéis do Claude e do Codex.",
+  "settings.agents.contextSaverHint": "Requer o medidor de custo. Nada é digitado antes da sua confirmação; o menu da sessão tem Contexto › Passar o bastão e recomeçar e Compactar agora para painéis do Claude.",
   "settings.agents.contextSaverPct": "Sugerir a partir de",
   "mcNode.menu.startAgent": "Iniciar um agente nesta tarefa…",
   "newSession.titleTask": "Iniciar um agente em uma tarefa",
@@ -3039,5 +3039,9 @@
   "overlaps.title": "Edições sobrepostas ({count})",
   "overlaps.message": "Estes agentes alteram os mesmos arquivos em seus branches ou em trabalho não commitado. Coordene-os agora para evitar um conflito de merge depois.",
   "overlaps.messageAction": "Enviar mensagem…",
-  "overlaps.what": "agentes com edições sobrepostas"
+  "overlaps.what": "agentes com edições sobrepostas",
+  "contextSaver.notRunning": "{name} não está em execução.",
+  "contextSaver.compact.title": "Compactar a conversa de “{name}”?",
+  "contextSaver.compact.message": "O Gridkeeper digitará isto no painel. O Claude Code então resume a conversa e continua trabalhando com o resumo.",
+  "contextSaver.compact.confirm": "Compactar"
 }
