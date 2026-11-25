@@ -57,6 +57,8 @@
   --row-h: 26px;
   --control-h: 28px;
   --control-h-sm: 24px;
+  /* compact controls in Mission Control, Brain and lead control; follows density / presentation */
+  --control-h-xs: 22px;
   --modal-header-h: 42px;
   --gutter: 6px;
 
@@ -112,6 +114,7 @@
   --row-h: 30px;
   --control-h: 32px;
   --control-h-sm: 26px;
+  --control-h-xs: 24px;
   --modal-header-h: 46px;
   --gutter: 8px;
   --sidebar-w: 252px;
@@ -131,6 +134,7 @@
   --row-h: 34px;
   --control-h: 36px;
   --control-h-sm: 30px;
+  --control-h-xs: 26px;
   --sidebar-w: 280px;
   --gutter: 8px;
 }

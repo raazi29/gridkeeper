@@ -15,8 +15,9 @@
   --mc-gold-hi: color-mix(in oklab, #fff0c2 80%, var(--text-0));
   --mc-gold-deep: color-mix(in oklab, #c98a1b 84%, var(--text-0));
   --mc-amber: var(--warn);
-  --mc-fs: 11.5px;
-  --mc-fs-micro: 10px;
+  /* same values as before at default density; scale with density and presentation mode */
+  --mc-fs: calc(var(--fs-xs) + 0.5px);
+  --mc-fs-micro: var(--fs-2xs);
 }
 
 /* ---- role tag (pane header, cards, log) ---------------------------------------------------- */
@@ -237,7 +238,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  height: var(--control-h-xs);
   padding: 0 8px;
   border: 1px solid var(--mc-line);
   border-radius: var(--radius-s);
@@ -248,6 +249,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
 }
 .mc-btn:hover {
   color: var(--text-0);
@@ -272,6 +277,17 @@
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   color: var(--text-0);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.mc-btn.is-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+/* destructive actions read as such before hover, like .btn-danger */
+.mc-btn.is-danger:not(:disabled) {
+  border-color: var(--err-line);
+  color: var(--err-fg);
+}
+.mc-btn.is-danger:hover:not(:disabled) {
+  background: var(--err-soft);
 }
 
 /* ---- canvas -------------------------------------------------------------------------------- */
@@ -451,7 +467,7 @@
   color: var(--text-0);
   border: 1px solid var(--mc-line);
   border-radius: var(--radius-s);
-  height: 22px;
+  height: var(--control-h-xs);
 }
 
 .mc-lanes {
@@ -1066,7 +1082,7 @@
 }
 /* the app's quick-launch button, dressed as a Mission Control button */
 .mc .btn.quick-launch {
-  height: 22px;
+  height: var(--control-h-xs);
   padding: 0 8px;
   gap: 4px;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--mc-line));

@@ -7,6 +7,7 @@ import { useFind } from "../store/findStore";
 import { findKeyAction, findLabel, queryError, type FindResults } from "../terminal/findState";
 import { clearSearch, findInTerminal, focusTerminal, onSearchResults } from "../terminal/registry";
 import { useT } from "../i18n";
+import { IconChevronDown, IconChevronUp, IconClose } from "./icons";
 import "../styles/tools.css";
 
 export const FindBar = memo(function FindBar({ sessionId }: { sessionId: SessionId }) {
@@ -101,13 +102,13 @@ export const FindBar = memo(function FindBar({ sessionId }: { sessionId: Session
         .*
       </button>
       <button type="button" className="findbar-btn" title={t("find.prevTitle")} aria-label={t("find.prev")} onClick={() => run("prev")}>
-        ↑
+        <IconChevronUp size={12} />
       </button>
       <button type="button" className="findbar-btn" title={t("find.nextTitle")} aria-label={t("find.next")} onClick={() => run("next")}>
-        ↓
+        <IconChevronDown size={12} />
       </button>
       <button type="button" className="findbar-btn" title={t("ui.closeEsc")} aria-label={t("find.close")} onClick={close}>
-        ✕
+        <IconClose size={12} />
       </button>
     </div>
   );

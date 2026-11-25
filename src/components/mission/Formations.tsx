@@ -289,7 +289,7 @@ export function FormationDialog() {
               aria-label={t("formations.save.aria")}
               style={{ width: 200 }}
             />
-            <Button size="sm" onClick={save} disabled={!wsId} title={t("formations.save.title")}>
+            <Button onClick={save} disabled={!wsId} title={t("formations.save.title")}>
               {t("formations.save.button")}
             </Button>
           </span>

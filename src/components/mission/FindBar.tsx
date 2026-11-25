@@ -7,6 +7,7 @@ import { useT } from "../../i18n";
 import { useDeck } from "../../store/missionDeck";
 import { stepHit, type FindHit } from "./find";
 import { IcSearch } from "./mcIcons";
+import { IconChevronDown, IconChevronUp, IconClose } from "../icons";
 import { T } from "./mcText";
 
 const SHOWN = 8;
@@ -90,13 +91,13 @@ export function FindBar({ hits, onGo }: { hits: FindHit[]; onGo: (hit: FindHit) 
           {query ? (hits.length ? T.find.count(index, hits.length) : T.find.none) : ""}
         </span>
         <button type="button" className="mc-find-btn" title={T.find.prev} aria-label={T.find.prev} disabled={!hits.length} onClick={() => step(-1)}>
-          ↑
+          <IconChevronUp size={12} />
         </button>
         <button type="button" className="mc-find-btn" title={T.find.next} aria-label={T.find.next} disabled={!hits.length} onClick={() => step(1)}>
-          ↓
+          <IconChevronDown size={12} />
         </button>
         <button type="button" className="mc-find-btn" title={T.find.close} aria-label={T.find.close} onClick={close}>
-          ✕
+          <IconClose size={12} />
         </button>
       </div>
       {listOpen && query && hits.length > 0 && (

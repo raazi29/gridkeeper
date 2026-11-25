@@ -243,13 +243,13 @@ function ImportPanel({ onClose, tabs, pasteOpen, setPasteOpen, onExport }: { onC
       footer={
         <>
           <span className="fm-save">
-            <Button size="sm" onClick={() => fileRef.current?.click()}>
+            <Button onClick={() => fileRef.current?.click()}>
               {t("teams.import.importFile")}
             </Button>
-            <Button size="sm" onClick={() => setPasteOpen(!pasteOpen)} aria-expanded={pasteOpen}>
+            <Button onClick={() => setPasteOpen(!pasteOpen)} aria-expanded={pasteOpen}>
               {t("teams.import.pasteJson")}
             </Button>
-            <Button size="sm" onClick={onExport} title={t("teams.import.exportTitle")}>
+            <Button onClick={onExport} title={t("teams.import.exportTitle")}>
               {t("teams.import.export")}
             </Button>
           </span>
@@ -474,7 +474,7 @@ function ExportPanel({ onClose, tabs, onBack }: { onClose: () => void; tabs: Rea
       footer={
         <>
           <span className="fm-save">
-            <Button size="sm" onClick={onBack}>
+            <Button onClick={onBack}>
               {t("teams.export.back")}
             </Button>
           </span>

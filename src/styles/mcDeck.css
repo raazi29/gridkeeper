@@ -21,7 +21,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  height: var(--control-h-xs);
   padding: 0 8px;
   border: 0;
   background: transparent;
@@ -685,7 +685,7 @@
 .mc-find-input {
   flex: 1;
   min-width: 0;
-  height: 22px;
+  height: var(--control-h-xs);
   border: 0;
   outline: none;
   background: transparent;
@@ -703,8 +703,12 @@
   color: var(--err);
 }
 .mc-find-btn {
-  width: 22px;
-  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: var(--control-h-xs);
+  height: var(--control-h-xs);
   border: 1px solid transparent;
   border-radius: var(--radius-s);
   background: transparent;
@@ -815,9 +819,13 @@
 .mc-panel-x {
   position: absolute;
   top: 7px;
-  right: 7px;
-  width: 22px;
-  height: 22px;
+  inset-inline-end: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: var(--control-h-xs);
+  height: var(--control-h-xs);
   border: 1px solid transparent;
   border-radius: var(--radius-s);
   background: transparent;
@@ -857,7 +865,7 @@
   align-items: center;
   justify-content: center;
   width: 22px;
-  height: 22px;
+  height: var(--control-h-xs);
   border: 1px solid transparent;
   border-radius: var(--radius-s);
   background: transparent;

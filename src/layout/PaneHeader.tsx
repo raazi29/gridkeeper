@@ -4,17 +4,17 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
-import { closeSession, renameSession, restartSession, startSession, stopSession } from "../actions/sessions";
+import { closeSession, renameSession, startSession, stopSession } from "../actions/sessions";
 import type { SessionId } from "../lib/types";
 import { selectSessionMeta, useApp } from "../store/appStore";
 import { focusTerminal } from "../terminal/registry";
-import { confirmAction } from "./confirm";
+import { confirmCloseSession, confirmForceStop } from "../actions/commands";
 import { QuickLaunchButton } from "../components/QuickLaunch";
 import { AgentGlyph, IconBranch, IconClose, IconMaximize, IconMore, IconPlay, IconRestart, IconRestore, IconStop } from "./icons";
 import { beginPaneDrag, endPaneDrag } from "./paneDrag";
 import { AttentionLamp } from "../components/AttentionBits";
 import { RoleTag } from "../components/mission/RoleTag";
-import { buildSessionMenu } from "../components/menus/sessionMenu";
+import { buildSessionMenu, confirmRestart } from "../components/menus/sessionMenu";
 import { useContextMenu, type MenuItem as AppMenuItem } from "../components/ui/Menu";
 import { clearRenameRequest, renameSeqFor, useRenameRequest } from "../store/renameRequest";
 import { MutedGlyph } from "../components/MutedGlyph";
@@ -233,11 +233,9 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
     useApp.getState().updateLayout(groupId, { maximized: maximized ? null : sessionId });
   }, [groupId, maximized, sessionId]);
 
-  const onRestart = useCallback(async () => {
-    const name = meta?.name ?? t("command.sessionFallbackName");
-    if (live && !(await confirmAction(t("pane.confirm.restartMessage", { name }), { title: t("pane.confirm.restartTitle"), confirmLabel: t("common.restart") })))
-      return;
-    void restartSession(sessionId);
+  const onRestart = useCallback(() => {
+    // Same dialog as the session menu and Mission Control (shared ConfirmDialog: modal stack, Cancel focused).
+    void confirmRestart(sessionId, meta?.name ?? t("command.sessionFallbackName"), { mode: "continue" }, live);
   }, [live, meta?.name, sessionId, t]);
 
   const onStopOrStart = useCallback(
@@ -247,22 +245,17 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
         return;
       }
       if (e.shiftKey) {
-        const name = meta?.name ?? t("command.sessionFallbackName");
-        if (await confirmAction(t("pane.confirm.forceStopMessage", { name }), { title: t("pane.confirm.forceStopTitle"), confirmLabel: t("command.forceStop.confirm") }))
-          void stopSession(sessionId, true);
+        void confirmForceStop(sessionId);
         return;
       }
       void stopSession(sessionId, false);
     },
-    [live, meta?.name, meta?.resumeOnRestore, sessionId, t],
+    [live, meta?.resumeOnRestore, sessionId],
   );
 
-  const onClose = useCallback(async () => {
-    const name = meta?.name ?? t("command.sessionFallbackName");
-    if (live && !(await confirmAction(t("pane.confirm.closeMessage", { name }), { title: t("pane.closeSession"), confirmLabel: t("common.close") })))
-      return;
-    void closeSession(sessionId);
-  }, [live, meta?.name, sessionId, t]);
+  const onClose = useCallback(() => {
+    void confirmCloseSession(sessionId);
+  }, [sessionId]);
 
   const closeMenu = useCallback(() => setMenuAnchor(null), []);
   const [portsAnchor, setPortsAnchor] = useState<HTMLElement | null>(null);
