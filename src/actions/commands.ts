@@ -2,6 +2,7 @@
 
 import { EXPERIENCE_COMMANDS } from "./experienceCommands";
 import { notify } from "./notify";
+import { compactNow, handoffAndStartFresh } from "./contextSaver";
 import {
   clearSession,
   closeSession,
@@ -368,6 +369,22 @@ export const COMMANDS: Command[] = withTitles([
     run: () => {
       const id = requireTerminal();
       if (id) return confirmForceStop(id);
+    },
+  },
+  {
+    id: "session.handoffFresh",
+    category: "Session",
+    run: () => {
+      const id = requireTerminal();
+      if (id) return handoffAndStartFresh(id);
+    },
+  },
+  {
+    id: "session.compact",
+    category: "Session",
+    run: () => {
+      const id = requireTerminal();
+      if (id) return compactNow(id);
     },
   },
   { id: "session.maximize", category: "Layout", run: toggleMaximize },

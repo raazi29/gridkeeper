@@ -36,6 +36,7 @@ import { TestRunHost } from "./testrun/TestRunHost";
 import { MergeHost } from "./merge/MergeDialog";
 import { installPortsWatch } from "../store/ports";
 import { installMeterWatch } from "../store/meter";
+import { installContextSaver } from "../actions/contextSaver";
 import { useT } from "../i18n";
 import { SpendGuardLayer } from "./spend/SpendGuardLayer";
 import { AgentBrowserLayer } from "./agentBrowser/AgentBrowserLayer";
@@ -55,6 +56,7 @@ export function Shell() {
     const offResume = installResumeWatch();
     const offPorts = installPortsWatch();
     const offMeter = installMeterWatch();
+    const offContextSaver = installContextSaver();
     const onNewSession = (e: Event) => {
       const detail = (e as CustomEvent<{ groupId?: string } | undefined>).detail;
       const groupId = detail?.groupId ?? selectActiveGroup(useApp.getState())?.id;
@@ -68,6 +70,7 @@ export function Shell() {
       offResume();
       offPorts();
       offMeter();
+      offContextSaver();
       window.removeEventListener("gridkeeper:new-session", onNewSession);
     };
   }, []);

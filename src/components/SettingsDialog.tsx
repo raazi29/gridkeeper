@@ -26,6 +26,7 @@ import { HyperspaceToggle, MissionFxToggle, SaberSettings, ThemeEffects } from "
 import { ThemeCard } from "./ThemeCard";
 import { BrowserSettings } from "../browser/BrowserSettings";
 import { ClaudeHooksSetting, SpendGuardSettings } from "./spend/SpendGuardSettings";
+import { readPrefs as readContextSaverPrefs, writePrefs as writeContextSaverPrefs } from "../actions/contextSaver";
 
 type Section = "appearance" | "terminal" | "agents" | "keys" | "interface" | "notifications";
 const SECTIONS: { id: Section; label: MessageKey }[] = [
@@ -341,6 +342,7 @@ function AgentsSection() {
         );
       })}
       <CostMeterSetting />
+      <ContextSaverSetting />
       <ClaudeHooksSetting />
       <SpendGuardSettings />
     </div>
@@ -362,6 +364,29 @@ function CostMeterSetting() {
         label={t("settings.agents.costMeterLabel")}
         hint={t.rich("settings.agents.costMeterDisclosure", { code: (c) => <code>{c}</code> })}
       />
+    </div>
+  );
+}
+
+/** Context saver (per machine): suggest a handoff + fresh conversation when a Claude pane's context runs high. */
+function ContextSaverSetting() {
+  const t = useT();
+  const [prefs, setPrefs] = useState(readContextSaverPrefs);
+  const update = (p: typeof prefs) => {
+    setPrefs(p);
+    writeContextSaverPrefs(p);
+  };
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.contextSaver")}</div>
+      <Toggle checked={prefs.mode !== "off"} onChange={(v) => update({ ...prefs, mode: v ? "suggest" : "off" })} label={t("settings.agents.contextSaverLabel")} hint={t("settings.agents.contextSaverHint")} />
+      <Field label={t("settings.agents.contextSaverPct")} htmlFor="st-ctx-pct">
+        <Select id="st-ctx-pct" value={String(prefs.pct)} disabled={prefs.mode === "off"} onChange={(e) => update({ ...prefs, pct: Number(e.currentTarget.value) })}>
+          {[50, 60, 70, 80, 90].map((p) => (
+            <option key={p} value={p}>{`${p} %`}</option>
+          ))}
+        </Select>
+      </Field>
     </div>
   );
 }

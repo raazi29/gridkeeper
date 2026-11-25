@@ -4,13 +4,15 @@
 // items (pure apart from the actions the items run, so it is unit-tested with a plain state object).
 //
 // Rules: every destructive action confirms (close of a live session, force stop, restart of a live
-// session, and stop from a surface where the pane is not on screen); nothing here types into an agent —
+// session, and stop from a surface where the pane is not on screen); nothing here types into an agent without
+// a confirmation (the context saver asks before its first line and again before /clear) —
 // "Message…" only opens the Broadcast composer with the session preselected.
 
 import { confirmCloseSession, confirmForceStop, focusSession, jumpToSession } from "../../actions/commands";
 import { openPort } from "../../actions/browser";
 import { messageSessions } from "../../actions/groupActions";
 import { handoffSubmenu } from "../../actions/handoff";
+import { compactNow, handoffAndStartFresh } from "../../actions/contextSaver";
 import { testRunMenuItems } from "../testrun/menus";
 import { isBrowserMeta } from "../../lib/browserPanes";
 import { isBrowserCapable, openAgentBrowser, sessionRow, setBrowserEnabled, useAgentBrowser } from "../agentBrowser/store";
@@ -247,6 +249,15 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
   // ---- lifecycle
   items.push("separator");
   const conv = isConversational(st.agent);
+  if (st.live && conv) {
+    items.push({
+      label: t("menu.session.context"),
+      children: [
+        { label: t("menu.session.handoffFresh"), onSelect: () => void handoffAndStartFresh(id) },
+        { label: t("menu.session.compact"), onSelect: () => void compactNow(id) },
+      ],
+    });
+  }
   if (st.live) {
     items.push(
       { label: conv ? t("menu.session.restartResume") : t("common.restart"), hint: keyHint("R"), onSelect: () => void confirmRestart(id, st.name, { mode: "continue" }, true) },

@@ -48,6 +48,7 @@ describe("buildSessionMenu — terminal", () => {
       "New session",
       "Split",
       "Maximize",
+      "Context",
       "Restart (resume)",
       "Restart fresh",
       "Stop",
@@ -64,6 +65,7 @@ describe("buildSessionMenu — terminal", () => {
     expect(labels(find(items, "Split")!.children!)).toEqual(["New session in columns", "New session in rows"]);
     expect(find(items, "Close…")?.danger).toBe(true);
     expect(find(items, "Force stop…")?.danger).toBe(true);
+    expect(labels(find(items, "Context")!.children!)).toEqual(["Hand off & start fresh…", "Compact now"]);
   });
 
   it("Copy is disabled without a selection", () => {
