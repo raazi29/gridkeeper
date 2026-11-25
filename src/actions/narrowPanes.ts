@@ -1,8 +1,9 @@
 // Narrow agent panes. Claude Code and Codex draw a prompt box and a status line sized to the terminal; below
 // about 60 columns those wrap and overlap, and the prompt is hard to type into. Five panes side by side on a
 // 1920 px screen leave each about 38 columns. When a pane in a multi-pane group first fits that narrow, one
-// tip per group per app run offers the fix: the grid layout (side-by-side presets with 3+ panes) or
+// tip per group (once per machine) offers the fix: the grid layout (side-by-side presets with 3+ panes) or
 // maximizing that pane. Event driven: the terminal registry reports columns when it fits a pane; no polling.
+// The 60 / 80 column figures are estimates from how these CLIs lay out their prompt, not a documented limit.
 
 import { create } from "zustand";
 import { t } from "../i18n";
@@ -42,9 +43,29 @@ function groupOf(id: SessionId) {
   return null;
 }
 
+// Groups already shown the tip, per machine: someone who keeps five columns on purpose sees it once.
+const LS_KEY = "gridkeeper.narrowPanesHinted";
+
+function loadHinted(): Set<string> {
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(LS_KEY) ?? "[]") as unknown;
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveHinted(hinted: Set<string>): void {
+  try {
+    globalThis.localStorage?.setItem(LS_KEY, JSON.stringify([...hinted].slice(-200)));
+  } catch {
+    /* storage unavailable: the tip may show again next run */
+  }
+}
+
 /** Install once (Shell). */
 export function installNarrowPaneHint(): () => void {
-  const hinted = new Set<string>();
+  const hinted = loadHinted();
   return useNarrowTerminals.subscribe((s, prev) => {
     for (const [sid, cols] of Object.entries(s.cols)) {
       if (prev.cols[sid] !== undefined) continue; // only when a pane first becomes narrow
@@ -56,6 +77,7 @@ export function installNarrowPaneHint(): () => void {
       const advice = narrowAdvice(g.layout.preset, g.sessionIds.length, !!g.layout.maximized);
       if (!advice) continue;
       hinted.add(g.id);
+      saveHinted(hinted);
       const gid = g.id;
       actionToast(
         {

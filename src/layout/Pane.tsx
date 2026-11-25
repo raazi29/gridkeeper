@@ -11,6 +11,7 @@ import { disposeTerminal, focusTerminal } from "../terminal/registry";
 import { PaneFindBar } from "../components/FindBar";
 import { PaneHeader, useRuntimeView } from "./PaneHeader";
 import { currentPaneDrag, endPaneDrag } from "./paneDrag";
+import { keepsFocus } from "./paneFocus";
 import { BrowserPane } from "./BrowserPane";
 import { useSaberBlade, type BladeState } from "./saberBlade";
 import { useT } from "../i18n";
@@ -93,9 +94,7 @@ const TerminalPane = memo(function TerminalPane({ sessionId, groupId, index, cou
       if (target.closest(".pane-header button")) e.preventDefault();
       else if (target.closest("button")) return;
       requestAnimationFrame(() => {
-        const a = document.activeElement as HTMLElement | null;
-        if (a?.tagName === "INPUT" || a?.tagName === "TEXTAREA" || a?.closest(".menu-root, [role=menu], .modal")) return;
-        focusTerminal(sessionId);
+        if (!keepsFocus(document.activeElement)) focusTerminal(sessionId);
       });
     },
     [sessionId],
