@@ -1,6 +1,7 @@
-// Terminal check (session menu): what a pane measured and told its process, and the things that make an
-// agent's text overlap, run past the edge or repeat: the process told a different width than the pane
-// shows, the font measured before it loaded, or a pane narrower than the agents can draw in. "Refit"
+// Terminal check (session menu): what a pane measured and sent its process, and the things that make an
+// agent's text overlap, run past the edge or repeat: the size never reached the process, a cell width
+// measured with a fallback font, or a pane narrower than the agents can draw in. (The process's own size
+// is kept by the backend and not read here: this shows what the view last sent.) "Refit"
 // re-measures the font, redraws and sends the size again. On demand only; nothing is polled.
 
 import { t } from "../i18n";
@@ -8,18 +9,19 @@ import { MIN_PANE_COLS } from "../layout/gridGeometry";
 import type { AgentKind, SessionId } from "../lib/types";
 import { isLive, useApp } from "../store/appStore";
 import { confirmDialog } from "../store/uiStore";
-import { checkTerminal, repairTerminal, type TerminalCheck } from "../terminal/registry";
+import { CELL_DRIFT_PX, checkTerminal, repairTerminal, type TerminalCheck } from "../terminal/registry";
 import { notify } from "./notify";
 
 export type TerminalIssue = "size" | "font" | "cell" | "narrow";
 
-/** Problems in `c` (pure). `live`: the process is running, so its size should match the pane. */
+/** Problems in `c` (pure). `live`: the process is running, so the view should have sent it a size. */
 export function terminalIssues(c: TerminalCheck, live: boolean, agent: AgentKind | null | undefined): TerminalIssue[] {
   const out: TerminalIssue[] = [];
-  if (live && c.ptyCols > 0 && (c.ptyCols !== c.cols || c.ptyRows !== c.rows)) out.push("size");
+  // The view sends its size on every fit; 0 while running means it never reached the process (or failed).
+  if (live && c.ptyCols === 0) out.push("size");
   if (!c.fontLoaded) out.push("font");
   // xterm's cell vs the face as drawn now; a fallback-measured cell differs by ~0.2 px at 13 px.
-  if (c.cellWidth != null && c.fontWidth != null && Math.abs(c.cellWidth - c.fontWidth) > 0.05) out.push("cell");
+  if (c.cellWidth != null && c.fontWidth != null && Math.abs(c.cellWidth - c.fontWidth) > CELL_DRIFT_PX) out.push("cell");
   if ((agent === "claude" || agent === "codex") && c.cols < MIN_PANE_COLS) out.push("narrow");
   return out;
 }
@@ -38,7 +40,7 @@ export async function runTerminalCheck(id: SessionId): Promise<void> {
   const issues = terminalIssues(c, live, meta.agent);
   const lines = issues.map((i) =>
     i === "size"
-      ? t("terminalCheck.issue.size", { ptyCols: c.ptyCols, cols: c.cols })
+      ? t("terminalCheck.issue.size")
       : i === "font"
         ? t("terminalCheck.issue.font")
         : i === "cell"

@@ -21,11 +21,9 @@ describe("terminal check", () => {
     expect(terminalIssues(check(), true, "claude")).toEqual([]);
   });
 
-  it("flags a process told a different size, only while it runs", () => {
-    expect(terminalIssues(check({ ptyCols: 120 }), true, "claude")).toEqual(["size"]);
-    expect(terminalIssues(check({ ptyRows: 20 }), true, "claude")).toEqual(["size"]);
-    expect(terminalIssues(check({ ptyCols: 120 }), false, "claude")).toEqual([]);
-    expect(terminalIssues(check({ ptyCols: 0, ptyRows: 0 }), true, "claude")).toEqual([]); // not sent yet
+  it("flags a running process whose size was never sent", () => {
+    expect(terminalIssues(check({ ptyCols: 0, ptyRows: 0 }), true, "claude")).toEqual(["size"]);
+    expect(terminalIssues(check({ ptyCols: 0, ptyRows: 0 }), false, "claude")).toEqual([]); // not running
   });
 
   it("flags a font measured before it loaded", () => {

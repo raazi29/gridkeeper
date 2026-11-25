@@ -114,8 +114,6 @@ interface Entry {
   // Sizing
   fitRaf: number | null;
   fitTimer: number | null;
-  /** Was the font loaded when xterm last measured the cell size? (see ensureFontWatch) */
-  fontReadyAtMeasure: boolean;
 }
 
 const entries = new Map<SessionId, Entry>();
@@ -392,7 +390,6 @@ function applyFontSettings(e: Entry, s: Settings) {
   if (o.fontSize !== fontSize) o.fontSize = fontSize;
   if (o.lineHeight !== s.lineHeight) o.lineHeight = s.lineHeight;
   e.settingsDirty = false;
-  e.fontReadyAtMeasure = fontReady(o.fontFamily ?? "", o.fontSize ?? fontSize);
   ensureFontWatch();
 }
 
@@ -424,7 +421,6 @@ function remeasure(e: Entry) {
   const f = o.fontFamily ?? "";
   o.fontFamily = `${f} `; // a different string makes xterm measure; the next line restores it
   o.fontFamily = f;
-  e.fontReadyAtMeasure = fontReady(f, o.fontSize ?? 13);
   try {
     e.term.clearTextureAtlas();
   } catch {
@@ -434,16 +430,22 @@ function remeasure(e: Entry) {
 }
 
 let fontWatchInstalled = false;
+/** Fallback vs bundled face differ by ~0.18 px at 13 px; a healthy terminal matches exactly (checked in Edge). */
+export const CELL_DRIFT_PX = 0.05;
 
-/** One listener: when fonts finish loading, re-measure terminals that were measured before theirs was ready. */
+/** xterm's cell differs from the face as drawn now (measured with a fallback before the font loaded). */
+function cellDrifted(e: Entry): boolean {
+  const cell = measuredCellWidth(e);
+  const font = fontCellWidth(e.term.options.fontFamily ?? "", e.term.options.fontSize ?? 13);
+  return cell != null && font != null && Math.abs(cell - font) > CELL_DRIFT_PX;
+}
+
+/** One listener: when fonts finish loading, re-measure terminals whose cell no longer matches the font. */
 function ensureFontWatch() {
   if (fontWatchInstalled || typeof document === "undefined" || !document.fonts) return;
   fontWatchInstalled = true;
   document.fonts.addEventListener("loadingdone", () => {
-    for (const e of entries.values()) {
-      if (!e.opened || e.fontReadyAtMeasure) continue;
-      if (fontReady(e.term.options.fontFamily ?? "", e.term.options.fontSize ?? 13)) remeasure(e);
-    }
+    for (const e of entries.values()) if (e.opened && cellDrifted(e)) remeasure(e);
   });
 }
 
@@ -950,7 +952,6 @@ function createEntry(id: SessionId): Entry {
     lastSentRows: 0,
     fitRaf: null,
     fitTimer: null,
-    fontReadyAtMeasure: true,
   };
 
   term.loadAddon(
@@ -1178,7 +1179,8 @@ export function refitAllTerminals(): void {
 export interface TerminalCheck {
   cols: number;
   rows: number;
-  /** Size last sent to the process (0 = not sent: not running, or not attached yet). */
+  /** Size last sent to the process by this view (0 = not sent: not running, not attached, or the send
+   *  failed). The process's own size lives in the backend and is not read here. */
   ptyCols: number;
   ptyRows: number;
   fontFamily: string;
