@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper bunu bölmeye yazacak. Claude Code ardından konuşmayı özetler ve özetle çalışmaya devam eder.",
   "contextSaver.compact.confirm": "Sıkıştır",
   "narrowPanes.message": "“{group}” içindeki bölmeler çok dar ({cols} sütun).",
-  "narrowPanes.detail": "Claude Code ve Codex yaklaşık 80 sütun ister. Daha dar bölmelerde giriş satırı ve durum satırı kayar.",
-  "narrowPanes.useGrid": "Izgara düzenini kullan",
-  "narrowPanes.maximize": "{name} bölmesini büyüt"
+  "narrowPanes.detail": "Claude Code ve Codex yaklaşık 60 sütun ister. Daha dar bölmelerde giriş satırı ve durum satırı kayar.",
+  "narrowPanes.maximize": "{name} bölmesini büyüt",
+  "menu.session.terminalCheck": "Terminali denetle…",
+  "terminalCheck.title": "Terminal denetimi: {name}",
+  "terminalCheck.ok": "Boyut, yazı tipi ve çizici doğru görünüyor. Metin yine de üst üste biniyorsa Yeniden sığdır bölmeyi yeniden çizer ve boyutunu ajana tekrar gönderir.",
+  "terminalCheck.problems": "Metnin üst üste binmesine, tekrarlanmasına veya kenardan taşmasına yol açabilecek bir şey bulundu. Yeniden sığdır yazı tipini yeniden ölçer, bölmeyi yeniden çizer ve boyutunu ajana tekrar gönderir.",
+  "terminalCheck.issue.size": "Ajana {ptyCols} sütun bildirildi, ancak bölme {cols} sütun gösteriyor.",
+  "terminalCheck.issue.font": "Bölme ölçtüğünde terminal yazı tipi henüz yüklenmemişti.",
+  "terminalCheck.issue.cell": "Ölçülen karakter genişliği, yazı tipinin şu anki çiziminden farklı.",
+  "terminalCheck.issue.narrow": "{cols} sütun, Claude Code ve Codex için gerekenden dar (yaklaşık {min}).",
+  "terminalCheck.facts": "Bölme: {cols} × {rows} · Ajan: {ptyCols} × {ptyRows}\nYazı tipi: {font}, {size} px · Hücre: {cell} px (yazı tipi: {fontWidth} px) · Çizici: {renderer}",
+  "terminalCheck.refit": "Yeniden sığdır",
+  "terminalCheck.refitted": "{name} yeniden sığdırıldı.",
+  "terminalCheck.notShown": "Önce bölmeyi açın: denetim onun terminalini okur."
 }

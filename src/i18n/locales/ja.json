@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper がこれをペインに入力します。Claude Code が会話を要約し、その要約で作業を続けます。",
   "contextSaver.compact.confirm": "圧縮",
   "narrowPanes.message": "「{group}」のペインが狭すぎます({cols} 桁)。",
-  "narrowPanes.detail": "Claude Code と Codex には約 80 桁が必要です。これより狭いと入力行とステータス行が折り返されます。",
-  "narrowPanes.useGrid": "グリッド配置にする",
-  "narrowPanes.maximize": "{name} を最大化"
+  "narrowPanes.detail": "Claude Code と Codex には約 60 桁が必要です。これより狭いと入力行とステータス行が折り返されます。",
+  "narrowPanes.maximize": "{name} を最大化",
+  "menu.session.terminalCheck": "ターミナルを診断…",
+  "terminalCheck.title": "ターミナル診断: {name}",
+  "terminalCheck.ok": "サイズ、フォント、描画方式に問題はありません。それでも文字が重なる場合は「再調整」でペインを再描画し、サイズをエージェントに送り直します。",
+  "terminalCheck.problems": "文字の重なり、重複、はみ出しの原因になる問題が見つかりました。「再調整」でフォントを測り直し、ペインを再描画し、サイズをエージェントに送り直します。",
+  "terminalCheck.issue.size": "エージェントには {ptyCols} 桁と伝えていますが、ペインは {cols} 桁です。",
+  "terminalCheck.issue.font": "ペインが計測したとき、ターミナルのフォントはまだ読み込まれていませんでした。",
+  "terminalCheck.issue.cell": "計測した文字幅が、現在描画されているフォントと一致しません。",
+  "terminalCheck.issue.narrow": "{cols} 桁は Claude Code と Codex に必要な幅(約 {min} 桁)より狭いです。",
+  "terminalCheck.facts": "ペイン: {cols} × {rows} · エージェント: {ptyCols} × {ptyRows}\nフォント: {font}、{size} px · セル: {cell} px(フォント: {fontWidth} px)· 描画: {renderer}",
+  "terminalCheck.refit": "再調整",
+  "terminalCheck.refitted": "{name} を再調整しました。",
+  "terminalCheck.notShown": "先にペインを開いてください。診断はそのターミナルを読み取ります。"
 }

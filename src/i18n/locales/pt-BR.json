@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "O Gridkeeper digitará isto no painel. O Claude Code então resume a conversa e continua trabalhando com o resumo.",
   "contextSaver.compact.confirm": "Compactar",
   "narrowPanes.message": "Os painéis de “{group}” estão estreitos demais ({cols} colunas).",
-  "narrowPanes.detail": "O Claude Code e o Codex precisam de cerca de 80 colunas. Em painéis mais estreitos, a linha de entrada e a de status quebram.",
-  "narrowPanes.useGrid": "Usar layout em grade",
-  "narrowPanes.maximize": "Maximizar {name}"
+  "narrowPanes.detail": "O Claude Code e o Codex precisam de cerca de 60 colunas. Em painéis mais estreitos, a linha de entrada e a de status quebram.",
+  "narrowPanes.maximize": "Maximizar {name}",
+  "menu.session.terminalCheck": "Verificar terminal…",
+  "terminalCheck.title": "Verificar terminal: {name}",
+  "terminalCheck.ok": "Tamanho, fonte e renderizador parecem corretos. Se o texto ainda se sobrepuser, Reajustar redesenha o painel e envia o tamanho ao agente de novo.",
+  "terminalCheck.problems": "Foi encontrado algo que pode fazer o texto se sobrepor, se repetir ou passar da borda. Reajustar mede a fonte de novo, redesenha o painel e envia o tamanho ao agente de novo.",
+  "terminalCheck.issue.size": "O agente recebeu {ptyCols} colunas, mas o painel mostra {cols}.",
+  "terminalCheck.issue.font": "A fonte do terminal ainda não tinha carregado quando o painel a mediu.",
+  "terminalCheck.issue.cell": "A largura de caractere medida difere da fonte como é desenhada agora.",
+  "terminalCheck.issue.narrow": "{cols} colunas é mais estreito do que o Claude Code e o Codex precisam (cerca de {min}).",
+  "terminalCheck.facts": "Painel: {cols} × {rows} · Agente: {ptyCols} × {ptyRows}\nFonte: {font}, {size} px · Célula: {cell} px (fonte: {fontWidth} px) · Renderizador: {renderer}",
+  "terminalCheck.refit": "Reajustar",
+  "terminalCheck.refitted": "{name} reajustado.",
+  "terminalCheck.notShown": "Abra o painel primeiro: a verificação lê o terminal dele."
 }

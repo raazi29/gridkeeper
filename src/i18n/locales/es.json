@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper escribirá esto en el panel. Claude Code resume entonces la conversación y sigue trabajando con el resumen.",
   "contextSaver.compact.confirm": "Compactar",
   "narrowPanes.message": "Los paneles de «{group}» son demasiado estrechos ({cols} columnas).",
-  "narrowPanes.detail": "Claude Code y Codex necesitan unas 80 columnas. En paneles más estrechos, la línea de entrada y la de estado se parten.",
-  "narrowPanes.useGrid": "Usar diseño en cuadrícula",
-  "narrowPanes.maximize": "Maximizar {name}"
+  "narrowPanes.detail": "Claude Code y Codex necesitan unas 60 columnas. En paneles más estrechos, la línea de entrada y la de estado se parten.",
+  "narrowPanes.maximize": "Maximizar {name}",
+  "menu.session.terminalCheck": "Comprobar terminal…",
+  "terminalCheck.title": "Comprobar terminal: {name}",
+  "terminalCheck.ok": "El tamaño, la fuente y el renderizador parecen correctos. Si el texto aún se superpone, Reajustar redibuja el panel y vuelve a enviar su tamaño al agente.",
+  "terminalCheck.problems": "Se encontró algo que puede hacer que el texto se superponga, se repita o se salga del borde. Reajustar vuelve a medir la fuente, redibuja el panel y vuelve a enviar su tamaño al agente.",
+  "terminalCheck.issue.size": "Al agente se le indicaron {ptyCols} columnas, pero el panel muestra {cols}.",
+  "terminalCheck.issue.font": "La fuente del terminal no había terminado de cargarse cuando el panel la midió.",
+  "terminalCheck.issue.cell": "El ancho de carácter medido no coincide con la fuente tal como se dibuja ahora.",
+  "terminalCheck.issue.narrow": "{cols} columnas es más estrecho de lo que necesitan Claude Code y Codex (unas {min}).",
+  "terminalCheck.facts": "Panel: {cols} × {rows} · Agente: {ptyCols} × {ptyRows}\nFuente: {font}, {size} px · Celda: {cell} px (fuente: {fontWidth} px) · Renderizador: {renderer}",
+  "terminalCheck.refit": "Reajustar",
+  "terminalCheck.refitted": "{name} reajustado.",
+  "terminalCheck.notShown": "Abre primero el panel: la comprobación lee su terminal."
 }

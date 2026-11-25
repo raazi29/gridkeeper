@@ -13,6 +13,7 @@ import { openPort } from "../../actions/browser";
 import { messageSessions } from "../../actions/groupActions";
 import { handoffSubmenu } from "../../actions/handoff";
 import { compactNow, handoffAndStartFresh } from "../../actions/contextSaver";
+import { runTerminalCheck } from "../../actions/terminalCheck";
 import { testRunMenuItems } from "../testrun/menus";
 import { isBrowserMeta } from "../../lib/browserPanes";
 import { isBrowserCapable, openAgentBrowser, sessionRow, setBrowserEnabled, useAgentBrowser } from "../agentBrowser/store";
@@ -244,6 +245,8 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
       hint: shortcutHint("session.maximize"),
       onSelect: () => st.groupId && useApp.getState().updateLayout(st.groupId, { maximized: st.maximized ? null : id }),
     });
+    // Text overlapping / past the edge / doubled: what the pane measured and told the agent, and Refit.
+    if (!st.hidden) items.push({ label: t("menu.session.terminalCheck"), onSelect: () => void runTerminalCheck(id) });
   }
 
   // ---- lifecycle

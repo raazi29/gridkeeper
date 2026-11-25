@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper введёт это в панель. Затем Claude Code кратко изложит разговор и продолжит работу с этим изложением.",
   "contextSaver.compact.confirm": "Сжать",
   "narrowPanes.message": "Панели в «{group}» слишком узкие (столбцов: {cols}).",
-  "narrowPanes.detail": "Claude Code и Codex нужно около 80 столбцов. В более узких панелях строка ввода и строка состояния переносятся.",
-  "narrowPanes.useGrid": "Сетка",
-  "narrowPanes.maximize": "Развернуть {name}"
+  "narrowPanes.detail": "Claude Code и Codex нужно около 60 столбцов. В более узких панелях строка ввода и строка состояния переносятся.",
+  "narrowPanes.maximize": "Развернуть {name}",
+  "menu.session.terminalCheck": "Проверить терминал…",
+  "terminalCheck.title": "Проверка терминала: {name}",
+  "terminalCheck.ok": "Размер, шрифт и отрисовка в порядке. Если текст всё равно наезжает, «Подогнать» перерисует панель и снова сообщит агенту её размер.",
+  "terminalCheck.problems": "Найдено то, из-за чего текст может наезжать, повторяться или выходить за край. «Подогнать» заново измерит шрифт, перерисует панель и снова сообщит агенту её размер.",
+  "terminalCheck.issue.size": "Агенту сообщено столбцов: {ptyCols}, а панель показывает: {cols}.",
+  "terminalCheck.issue.font": "Шрифт терминала ещё не загрузился, когда панель его измеряла.",
+  "terminalCheck.issue.cell": "Измеренная ширина символа не совпадает со шрифтом, которым текст рисуется сейчас.",
+  "terminalCheck.issue.narrow": "Ширина панели (столбцов: {cols}) меньше, чем нужно Claude Code и Codex (около {min}).",
+  "terminalCheck.facts": "Панель: {cols} × {rows} · Агент: {ptyCols} × {ptyRows}\nШрифт: {font}, {size} px · Ячейка: {cell} px (шрифт: {fontWidth} px) · Отрисовка: {renderer}",
+  "terminalCheck.refit": "Подогнать",
+  "terminalCheck.refitted": "{name}: подогнано.",
+  "terminalCheck.notShown": "Сначала откройте панель: проверка читает её терминал."
 }

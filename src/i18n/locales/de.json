@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper tippt dies in den Bereich. Claude Code fasst die Unterhaltung dann zusammen und arbeitet mit der Zusammenfassung weiter.",
   "contextSaver.compact.confirm": "Komprimieren",
   "narrowPanes.message": "Die Bereiche in „{group}“ sind zu schmal ({cols} Spalten).",
-  "narrowPanes.detail": "Claude Code und Codex brauchen etwa 80 Spalten. In schmaleren Bereichen brechen Eingabezeile und Statuszeile um.",
-  "narrowPanes.useGrid": "Rasterlayout verwenden",
-  "narrowPanes.maximize": "{name} maximieren"
+  "narrowPanes.detail": "Claude Code und Codex brauchen etwa 60 Spalten. In schmaleren Bereichen brechen Eingabezeile und Statuszeile um.",
+  "narrowPanes.maximize": "{name} maximieren",
+  "menu.session.terminalCheck": "Terminal prüfen…",
+  "terminalCheck.title": "Terminal prüfen: {name}",
+  "terminalCheck.ok": "Größe, Schrift und Renderer sehen richtig aus. Überlappt Text trotzdem, zeichnet „Neu anpassen“ den Bereich neu und sendet dem Agenten seine Größe erneut.",
+  "terminalCheck.problems": "Etwas gefunden, das Text überlappen, doppelt erscheinen oder über den Rand laufen lassen kann. „Neu anpassen“ misst die Schrift neu, zeichnet den Bereich neu und sendet dem Agenten seine Größe erneut.",
+  "terminalCheck.issue.size": "Dem Agenten wurden {ptyCols} Spalten gemeldet, der Bereich zeigt aber {cols}.",
+  "terminalCheck.issue.font": "Die Terminalschrift war noch nicht geladen, als der Bereich sie gemessen hat.",
+  "terminalCheck.issue.cell": "Die gemessene Zeichenbreite weicht von der jetzt gezeichneten Schrift ab.",
+  "terminalCheck.issue.narrow": "{cols} Spalten sind schmaler, als Claude Code und Codex brauchen (etwa {min}).",
+  "terminalCheck.facts": "Bereich: {cols} × {rows} · Agent: {ptyCols} × {ptyRows}\nSchrift: {font}, {size} px · Zelle: {cell} px (Schrift: {fontWidth} px) · Renderer: {renderer}",
+  "terminalCheck.refit": "Neu anpassen",
+  "terminalCheck.refitted": "{name} neu angepasst.",
+  "terminalCheck.notShown": "Öffne zuerst den Bereich: Die Prüfung liest sein Terminal."
 }

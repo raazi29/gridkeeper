@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkRows, computeRows, equalSizes, layoutSignature, rowKey, rowsKey, validSizes } from "./gridGeometry";
+import { chunkRows, computeRows, equalSizes, layoutSignature, maxPanesPerRow, minPaneWidth, rowKey, rowsKey, validSizes } from "./gridGeometry";
 
 describe("computeRows", () => {
   it("grid is near-square and the last row holds the remainder", () => {
@@ -30,6 +30,33 @@ describe("computeRows", () => {
     expect(computeRows("columns", 3)).toEqual([3]);
     expect(computeRows("rows", 3)).toEqual([1, 1, 1]);
   });
+
+  it("wraps side-by-side layouts when too many panes would fit in one row", () => {
+    expect(computeRows("columns", 5, 3)).toEqual([3, 2]);
+    expect(computeRows("columns", 4, 3)).toEqual([2, 2]); // balanced, not 3 + 1
+    expect(computeRows("columns", 7, 3)).toEqual([3, 2, 2]);
+    expect(computeRows("columns", 3, 3)).toEqual([3]); // fits: unchanged
+    expect(computeRows("grid", 10, 3)).toEqual([3, 3, 3, 1]);
+    expect(computeRows("grid", 4, 1)).toEqual([1, 1, 1, 1]);
+    expect(computeRows("rows", 4, 1)).toEqual([1, 1, 1, 1]);
+    expect(computeRows("columns", 5, 0)).toEqual([1, 1, 1, 1, 1]); // never fewer than one per row
+    for (let n = 1; n <= 20; n++)
+      for (const cap of [1, 2, 3, 4])
+        for (const p of ["grid", "columns"] as const) {
+          const r = computeRows(p, n, cap);
+          expect(r.reduce((a, b) => a + b, 0)).toBe(n);
+          expect(Math.max(...r)).toBeLessThanOrEqual(cap);
+        }
+  });
+});
+
+describe("pane width floor", () => {
+  it("fits three 60-column panes on a 1920 px screen at 13 px, five do not", () => {
+    expect(minPaneWidth(13)).toBe(496);
+    expect(maxPanesPerRow(1850, 13)).toBe(3);
+    expect(maxPanesPerRow(1850, 16)).toBe(3);
+    expect(maxPanesPerRow(300, 13)).toBe(1);
+  });
 });
 
 describe("chunkRows", () => {
@@ -47,6 +74,9 @@ describe("size keys and validation", () => {
     expect(sig).toBe("grid:5");
     expect(rowsKey(sig)).toBe("grid:5:rows");
     expect(rowKey(sig, 1)).toBe("grid:5:r1");
+    // unwrapped shapes keep the old key (saved sizes survive); a wrapped one gets its own
+    expect(layoutSignature("columns", 5, [5])).toBe("columns:5");
+    expect(layoutSignature("columns", 5, [3, 2])).toBe("columns:5:3-2");
   });
 
   it("validates persisted sizes", () => {

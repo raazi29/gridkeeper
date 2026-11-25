@@ -114,6 +114,8 @@ interface Entry {
   // Sizing
   fitRaf: number | null;
   fitTimer: number | null;
+  /** Was the font loaded when xterm last measured the cell size? (see ensureFontWatch) */
+  fontReadyAtMeasure: boolean;
 }
 
 const entries = new Map<SessionId, Entry>();
@@ -390,6 +392,80 @@ function applyFontSettings(e: Entry, s: Settings) {
   if (o.fontSize !== fontSize) o.fontSize = fontSize;
   if (o.lineHeight !== s.lineHeight) o.lineHeight = s.lineHeight;
   e.settingsDirty = false;
+  e.fontReadyAtMeasure = fontReady(o.fontFamily ?? "", o.fontSize ?? fontSize);
+  ensureFontWatch();
+}
+
+// ---- font metrics ---------------------------------------------------------------------------
+// xterm measures the cell size when the font option changes, not when a web font finishes loading. App
+// start waits for the bundled face (fonts.ts preloadFont) but gives up after 1.5 s, e.g. on a busy machine;
+// a terminal measured with the fallback face then draws the real face in cells of the wrong width.
+
+/** First family of a CSS font stack, unquoted. */
+function firstFamily(stack: string): string {
+  return stack.split(",")[0]?.trim().replace(/^["']|["']$/g, "") ?? "";
+}
+
+/** Is the first face of `stack` usable now? System fonts (not registered as FontFace) count as ready. */
+function fontReady(stack: string, size: number): boolean {
+  const first = firstFamily(stack);
+  if (!first || typeof document === "undefined" || !document.fonts) return true;
+  try {
+    return document.fonts.check(`${size}px "${first}"`);
+  } catch {
+    return true;
+  }
+}
+
+/** Measure again with the current font (same options, forced change event), redraw and refit. */
+function remeasure(e: Entry) {
+  if (e.disposed || !e.opened) return;
+  const o = e.term.options;
+  const f = o.fontFamily ?? "";
+  o.fontFamily = `${f} `; // a different string makes xterm measure; the next line restores it
+  o.fontFamily = f;
+  e.fontReadyAtMeasure = fontReady(f, o.fontSize ?? 13);
+  try {
+    e.term.clearTextureAtlas();
+  } catch {
+    /* DOM renderer: nothing cached */
+  }
+  scheduleFit(e);
+}
+
+let fontWatchInstalled = false;
+
+/** One listener: when fonts finish loading, re-measure terminals that were measured before theirs was ready. */
+function ensureFontWatch() {
+  if (fontWatchInstalled || typeof document === "undefined" || !document.fonts) return;
+  fontWatchInstalled = true;
+  document.fonts.addEventListener("loadingdone", () => {
+    for (const e of entries.values()) {
+      if (!e.opened || e.fontReadyAtMeasure) continue;
+      if (fontReady(e.term.options.fontFamily ?? "", e.term.options.fontSize ?? 13)) remeasure(e);
+    }
+  });
+}
+
+/** Cell width xterm measured (unrounded, css px), from its internals; null if unavailable. */
+function measuredCellWidth(e: Entry): number | null {
+  const core = (e.term as unknown as { _core?: { _charSizeService?: { width?: number } } })._core;
+  const w = core?._charSizeService?.width;
+  return typeof w === "number" && w > 0 ? w : null;
+}
+
+let probeCtx: CanvasRenderingContext2D | null = null;
+
+/** Width of "W" in the first face of `stack` at `size` px as the browser draws it now. */
+function fontCellWidth(stack: string, size: number): number | null {
+  try {
+    probeCtx ??= document.createElement("canvas").getContext("2d");
+    if (!probeCtx) return null;
+    probeCtx.font = `${size}px ${stack}`;
+    return probeCtx.measureText("W").width || null;
+  } catch {
+    return null;
+  }
 }
 
 function applyCheapSettings(e: Entry, s: Settings) {
@@ -874,6 +950,7 @@ function createEntry(id: SessionId): Entry {
     lastSentRows: 0,
     fitRaf: null,
     fitTimer: null,
+    fontReadyAtMeasure: true,
   };
 
   term.loadAddon(
@@ -1096,6 +1173,55 @@ export function refitAllTerminals(): void {
     }
   }
   scheduleReconcile(0);
+}
+
+export interface TerminalCheck {
+  cols: number;
+  rows: number;
+  /** Size last sent to the process (0 = not sent: not running, or not attached yet). */
+  ptyCols: number;
+  ptyRows: number;
+  fontFamily: string;
+  fontSize: number;
+  fontLoaded: boolean;
+  /** Cell width xterm measured vs the width the font draws now (css px); null when unknown. */
+  cellWidth: number | null;
+  fontWidth: number | null;
+  renderer: "webgl" | "dom";
+}
+
+/** What a pane's terminal measured and told the process, for the Terminal check dialog. */
+export function checkTerminal(id: SessionId): TerminalCheck | null {
+  const e = entries.get(id);
+  if (!e?.opened) return null;
+  const o = e.term.options;
+  const fontFamily = o.fontFamily ?? "";
+  const fontSize = o.fontSize ?? 13;
+  return {
+    cols: e.term.cols,
+    rows: e.term.rows,
+    ptyCols: e.lastSentCols,
+    ptyRows: e.lastSentRows,
+    fontFamily: firstFamily(fontFamily),
+    fontSize,
+    fontLoaded: fontReady(fontFamily, fontSize),
+    cellWidth: measuredCellWidth(e),
+    fontWidth: fontCellWidth(fontFamily, fontSize),
+    renderer: e.webgl ? "webgl" : "dom",
+  };
+}
+
+/** Re-measure the font, redraw, refit and send the size to the process again. */
+export function repairTerminal(id: SessionId): void {
+  const e = entries.get(id);
+  if (!e?.opened) return;
+  e.lastSentCols = e.lastSentRows = 0;
+  remeasure(e);
+  try {
+    e.term.refresh(0, e.term.rows - 1);
+  } catch {
+    /* not rendered yet */
+  }
 }
 
 export function getRendererStatus(): RendererStatus {

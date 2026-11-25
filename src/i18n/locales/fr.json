@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper tapera ceci dans le volet. Claude Code résume alors la conversation et continue avec ce résumé.",
   "contextSaver.compact.confirm": "Compacter",
   "narrowPanes.message": "Les volets de « {group} » sont trop étroits ({cols} colonnes).",
-  "narrowPanes.detail": "Claude Code et Codex ont besoin d’environ 80 colonnes. Dans un volet plus étroit, la ligne de saisie et la ligne d’état passent à la ligne.",
-  "narrowPanes.useGrid": "Disposition en grille",
-  "narrowPanes.maximize": "Agrandir {name}"
+  "narrowPanes.detail": "Claude Code et Codex ont besoin d’environ 60 colonnes. Dans un volet plus étroit, la ligne de saisie et la ligne d’état passent à la ligne.",
+  "narrowPanes.maximize": "Agrandir {name}",
+  "menu.session.terminalCheck": "Vérifier le terminal…",
+  "terminalCheck.title": "Vérifier le terminal : {name}",
+  "terminalCheck.ok": "La taille, la police et le rendu semblent corrects. Si le texte se chevauche encore, Réajuster redessine le volet et renvoie sa taille à l’agent.",
+  "terminalCheck.problems": "Un problème peut faire se chevaucher, se répéter ou déborder le texte. Réajuster mesure à nouveau la police, redessine le volet et renvoie sa taille à l’agent.",
+  "terminalCheck.issue.size": "L’agent a reçu {ptyCols} colonnes, mais le volet en affiche {cols}.",
+  "terminalCheck.issue.font": "La police du terminal n’était pas encore chargée quand le volet l’a mesurée.",
+  "terminalCheck.issue.cell": "La largeur de caractère mesurée diffère de la police telle qu’elle est dessinée maintenant.",
+  "terminalCheck.issue.narrow": "{cols} colonnes, c’est plus étroit que ce dont Claude Code et Codex ont besoin (environ {min}).",
+  "terminalCheck.facts": "Volet : {cols} × {rows} · Agent : {ptyCols} × {ptyRows}\nPolice : {font}, {size} px · Cellule : {cell} px (police : {fontWidth} px) · Rendu : {renderer}",
+  "terminalCheck.refit": "Réajuster",
+  "terminalCheck.refitted": "{name} réajusté.",
+  "terminalCheck.notShown": "Ouvrez d’abord le volet : la vérification lit son terminal."
 }

@@ -1,13 +1,17 @@
 // Group grid: lays out the group's panes (grid / columns / rows) with resizable splits and maximize.
 // Nested react-resizable-panels: a vertical Group of rows, each row a horizontal Group of panes.
-// Sizes persist per layout signature (preset + pane count) in group.layout.sizes.
+// Sizes persist per layout signature (preset + pane count, + row shape when wrapped) in group.layout.sizes.
+// Side-by-side layouts wrap onto more rows when the group is too narrow for that many usable panes
+// (gridGeometry.maxPanesPerRow), so five columns on one screen become 3 + 2 instead of five slivers.
 
-import { memo, useCallback, useMemo, type ReactNode } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Group as PanelGroup, Panel, Separator, type Layout as PanelLayout, type LayoutChangedMeta } from "react-resizable-panels";
 import type { Group, LayoutPreset, SessionId } from "../lib/types";
 import { useApp, type AppStore } from "../store/appStore";
 import { Pane } from "./Pane";
-import { chunkRows, equalSizes, layoutSignature, rowKey, rowsKey, validSizes } from "./gridGeometry";
+import { computeRows, chunkRows, equalSizes, layoutSignature, maxPanesPerRow, rowKey, rowsKey, validSizes } from "./gridGeometry";
+import { useUi } from "../store/uiStore";
+import { PRESENTATION_FONT_BOOST } from "../terminal/theme";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { QuickLaunchPanel } from "../components/QuickLaunch";
 import { openAppMenu } from "../components/ContextMenuHost";
@@ -145,15 +149,18 @@ function Grid({
   preset,
   sizes,
   visible,
+  maxPerRow,
 }: {
   groupId: string;
   ids: SessionId[];
   preset: LayoutPreset;
   sizes: Record<string, number[]>;
   visible: boolean;
+  maxPerRow: number;
 }) {
-  const sig = layoutSignature(preset, ids.length);
-  const rows = useMemo(() => chunkRows(ids, preset), [ids, preset]);
+  const shape = useMemo(() => computeRows(preset, ids.length, maxPerRow), [preset, ids.length, maxPerRow]);
+  const sig = layoutSignature(preset, ids.length, shape);
+  const rows = useMemo(() => chunkRows(ids, preset, maxPerRow), [ids, preset, maxPerRow]);
   const outerKey = rowsKey(sig);
   const rowPanelIds = useMemo(() => rows.map((_, i) => `r${i}`), [rows.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const onLayoutChanged = useSizePersistence(groupId, outerKey, rowPanelIds);
@@ -206,8 +213,32 @@ function EmptyState() {
   );
 }
 
+/** Panes that fit side by side in the grid element at the terminal font size (bucketed: re-renders only
+ *  when the count changes). A hidden group (display:none, width 0) keeps its last value. */
+function useMaxPerRow(ref: RefObject<HTMLDivElement | null>, mounted: boolean): number {
+  const fontSize = useApp((s) => s.persisted.settings.fontSize);
+  const presentation = useUi((s) => s.presentation);
+  const size = fontSize + (presentation ? PRESENTATION_FONT_BOOST : 0);
+  const [cap, setCap] = useState(() => maxPanesPerRow(Math.max(0, window.innerWidth - 80), size));
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setCap(maxPanesPerRow(w, size));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, size, mounted]);
+  return cap;
+}
+
 export const GroupGrid = memo(function GroupGrid({ groupId, active }: GroupGridProps) {
   const group = useApp(selectGroup(groupId));
+  const ref = useRef<HTMLDivElement>(null);
+  const maxPerRow = useMaxPerRow(ref, !!group);
   if (!group) return null;
   const { sessionIds, layout } = group;
   const maximized = layout.maximized && sessionIds.includes(layout.maximized) ? layout.maximized : null;
@@ -215,6 +246,7 @@ export const GroupGrid = memo(function GroupGrid({ groupId, active }: GroupGridP
 
   return (
     <div
+      ref={ref}
       className="group-grid"
       style={active ? undefined : { display: "none" }}
       data-group-id={groupId}
@@ -240,7 +272,7 @@ export const GroupGrid = memo(function GroupGrid({ groupId, active }: GroupGridP
           />
         </div>
       ) : (
-        <Grid groupId={groupId} ids={sessionIds} preset={layout.preset} sizes={layout.sizes} visible={active} />
+        <Grid groupId={groupId} ids={sessionIds} preset={layout.preset} sizes={layout.sizes} visible={active} maxPerRow={maxPerRow} />
       )}
     </div>
   );

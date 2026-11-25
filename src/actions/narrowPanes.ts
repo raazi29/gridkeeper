@@ -1,18 +1,17 @@
 // Narrow agent panes. Claude Code and Codex draw a prompt box and a status line sized to the terminal; below
-// about 60 columns those wrap and overlap, and the prompt is hard to type into. Five panes side by side on a
-// 1920 px screen leave each about 38 columns. When a pane in a multi-pane group first fits that narrow, one
-// tip per group (once per machine) offers the fix: the grid layout (side-by-side presets with 3+ panes) or
-// maximizing that pane. Event driven: the terminal registry reports columns when it fits a pane; no polling.
-// The 60 / 80 column figures are estimates from how these CLIs lay out their prompt, not a documented limit.
+// about 60 columns those wrap and redraw on top of themselves. The grid already wraps side-by-side layouts
+// onto more rows to stay above that (gridGeometry.maxPanesPerRow), so a pane is only this narrow when the
+// window itself is, or a split was dragged that far. Then one tip per group (once per machine) offers to
+// maximize the pane. Event driven: the terminal registry reports columns when it fits a pane; no polling.
 
 import { create } from "zustand";
 import { t } from "../i18n";
-import { computeRows } from "../layout/gridGeometry";
-import type { LayoutPreset, SessionId } from "../lib/types";
+import { MIN_PANE_COLS } from "../layout/gridGeometry";
+import type { SessionId } from "../lib/types";
 import { useApp } from "../store/appStore";
 import { actionToast } from "../store/uiStore";
 
-export const NARROW_COLS = 60;
+export const NARROW_COLS = MIN_PANE_COLS;
 
 /** Columns of terminals currently narrower than NARROW_COLS (others are absent). */
 export const useNarrowTerminals = create<{ cols: Record<string, number> }>(() => ({ cols: {} }));
@@ -28,13 +27,9 @@ export function noteTerminalCols(id: SessionId, cols: number | null): void {
   useNarrowTerminals.setState({ cols: next });
 }
 
-export type NarrowAdvice = "grid" | "maximize" | null;
-
-/** What to offer for a narrow pane in a group of `count` panes. Pure. */
-export function narrowAdvice(preset: LayoutPreset, count: number, maximized: boolean): NarrowAdvice {
-  if (maximized || count < 2) return null; // one pane: only a wider window helps
-  const widest = (p: LayoutPreset) => Math.max(...computeRows(p, count));
-  return preset !== "grid" && widest("grid") < widest(preset) ? "grid" : "maximize";
+/** Whether a narrow pane in a group of `count` panes gets the "maximize" tip. Pure. */
+export function shouldOfferMaximize(count: number, maximized: boolean): boolean {
+  return !maximized && count >= 2; // one pane: only a wider window helps
 }
 
 function groupOf(id: SessionId) {
@@ -43,7 +38,7 @@ function groupOf(id: SessionId) {
   return null;
 }
 
-// Groups already shown the tip, per machine: someone who keeps five columns on purpose sees it once.
+// Groups already shown the tip, per machine: a layout kept on purpose is flagged once, not every launch.
 const LS_KEY = "gridkeeper.narrowPanesHinted";
 
 function loadHinted(): Set<string> {
@@ -74,8 +69,7 @@ export function installNarrowPaneHint(): () => void {
       if (!meta || (meta.agent !== "claude" && meta.agent !== "codex")) continue;
       const g = groupOf(id);
       if (!g || hinted.has(g.id)) continue;
-      const advice = narrowAdvice(g.layout.preset, g.sessionIds.length, !!g.layout.maximized);
-      if (!advice) continue;
+      if (!shouldOfferMaximize(g.sessionIds.length, !!g.layout.maximized)) continue;
       hinted.add(g.id);
       saveHinted(hinted);
       const gid = g.id;
@@ -84,10 +78,7 @@ export function installNarrowPaneHint(): () => void {
           kind: "info",
           message: t("narrowPanes.message", { group: g.name, cols }),
           detail: t("narrowPanes.detail"),
-          action:
-            advice === "grid"
-              ? { label: t("narrowPanes.useGrid"), run: () => useApp.getState().updateLayout(gid, { preset: "grid", maximized: null }) }
-              : { label: t("narrowPanes.maximize", { name: meta.name }), run: () => useApp.getState().updateLayout(gid, { maximized: id }) },
+          action: { label: t("narrowPanes.maximize", { name: meta.name }), run: () => useApp.getState().updateLayout(gid, { maximized: id }) },
         },
         20000,
       );

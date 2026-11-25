@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "سيكتب Gridkeeper هذا في اللوحة. بعدها يلخّص Claude Code المحادثة ويواصل العمل بالملخص.",
   "contextSaver.compact.confirm": "اضغط",
   "narrowPanes.message": "اللوحات في «{group}» ضيقة جدًا (عدد الأعمدة: {cols}).",
-  "narrowPanes.detail": "يحتاج Claude Code وCodex إلى نحو 80 عمودًا. في اللوحات الأضيق يلتف سطر الإدخال وسطر الحالة.",
-  "narrowPanes.useGrid": "استخدم تخطيط الشبكة",
-  "narrowPanes.maximize": "كبّر {name}"
+  "narrowPanes.detail": "يحتاج Claude Code وCodex إلى نحو 60 عمودًا. في اللوحات الأضيق يلتف سطر الإدخال وسطر الحالة.",
+  "narrowPanes.maximize": "كبّر {name}",
+  "menu.session.terminalCheck": "فحص الطرفية…",
+  "terminalCheck.title": "فحص الطرفية: {name}",
+  "terminalCheck.ok": "الحجم والخط وطريقة العرض تبدو سليمة. إن ظل النص متداخلًا، فإن «إعادة الملاءمة» تعيد رسم اللوحة وترسل حجمها إلى الوكيل من جديد.",
+  "terminalCheck.problems": "وُجد ما قد يجعل النص يتداخل أو يتكرر أو يتجاوز الحافة. «إعادة الملاءمة» تعيد قياس الخط وتعيد رسم اللوحة وترسل حجمها إلى الوكيل من جديد.",
+  "terminalCheck.issue.size": "أُبلغ الوكيل بأن عدد الأعمدة {ptyCols}، لكن اللوحة تعرض {cols}.",
+  "terminalCheck.issue.font": "لم يكن خط الطرفية قد اكتمل تحميله عندما قاسته اللوحة.",
+  "terminalCheck.issue.cell": "عرض الحرف الذي قاسته اللوحة يختلف عن الخط كما يُرسم الآن.",
+  "terminalCheck.issue.narrow": "عرض اللوحة (عدد الأعمدة: {cols}) أضيق مما يحتاجه Claude Code وCodex (نحو {min}).",
+  "terminalCheck.facts": "اللوحة: {cols} × {rows} · الوكيل: {ptyCols} × {ptyRows}\nالخط: {font}، {size} px · الخلية: {cell} px (الخط: {fontWidth} px) · العرض: {renderer}",
+  "terminalCheck.refit": "إعادة الملاءمة",
+  "terminalCheck.refitted": "أُعيدت ملاءمة {name}.",
+  "terminalCheck.notShown": "افتح اللوحة أولًا: الفحص يقرأ طرفيتها."
 }

@@ -3045,7 +3045,18 @@
   "contextSaver.compact.message": "Gridkeeper will type this into the pane. Claude Code then summarises the conversation and keeps working with the summary.",
   "contextSaver.compact.confirm": "Compact",
   "narrowPanes.message": "Panes in “{group}” are too narrow ({cols} columns).",
-  "narrowPanes.detail": "Claude Code and Codex need about 80 columns. Narrower panes wrap their prompt and status line.",
-  "narrowPanes.useGrid": "Use grid layout",
-  "narrowPanes.maximize": "Maximize {name}"
+  "narrowPanes.detail": "Claude Code and Codex need about 60 columns. Narrower panes wrap their prompt and status line.",
+  "narrowPanes.maximize": "Maximize {name}",
+  "menu.session.terminalCheck": "Terminal check…",
+  "terminalCheck.title": "Terminal check: {name}",
+  "terminalCheck.ok": "Size, font and renderer look right. If text still overlaps, Refit redraws the pane and sends its size to the agent again.",
+  "terminalCheck.problems": "Found something that can make text overlap, repeat or run past the edge. Refit re-measures the font, redraws the pane and sends its size to the agent again.",
+  "terminalCheck.issue.size": "The agent was told {ptyCols} columns, but the pane shows {cols}.",
+  "terminalCheck.issue.font": "The terminal font had not finished loading when the pane measured it.",
+  "terminalCheck.issue.cell": "The character width the pane measured differs from the font as drawn now.",
+  "terminalCheck.issue.narrow": "{cols} columns is narrower than Claude Code and Codex need (about {min}).",
+  "terminalCheck.facts": "Pane: {cols} × {rows} · Agent: {ptyCols} × {ptyRows}\nFont: {font}, {size} px · Cell: {cell} px (font: {fontWidth} px) · Renderer: {renderer}",
+  "terminalCheck.refit": "Refit",
+  "terminalCheck.refitted": "Refitted {name}.",
+  "terminalCheck.notShown": "Open the pane first: the check reads its terminal."
 }

@@ -48,6 +48,7 @@ describe("buildSessionMenu — terminal", () => {
       "New session",
       "Split",
       "Maximize",
+      "Terminal check…",
       "Context",
       "Restart (resume)",
       "Restart fresh",
@@ -115,7 +116,7 @@ describe("buildSessionMenu — states and surfaces", () => {
     expect(find(items, "Stop")?.hint).toBe("S");
     expect(find(items, "Message…")?.hint).toBe("M");
     expect(find(items, "Close…")?.hint).toBe("Del");
-    for (const l of ["Copy", "Paste", "Zoom", "Split", "New session", "Hide view", "Maximize"]) expect(labels(items)).not.toContain(l);
+    for (const l of ["Copy", "Paste", "Zoom", "Split", "New session", "Hide view", "Maximize", "Terminal check…"]) expect(labels(items)).not.toContain(l);
     expect(labels(items)).toContain("Copy output");
     expect(labels(items).indexOf("Hand off…")).toBe(labels(items).indexOf("Message…") + 1);
   });
