@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} は実行されていません。",
   "contextSaver.compact.title": "「{name}」の会話を圧縮しますか?",
   "contextSaver.compact.message": "Gridkeeper がこれをペインに入力します。Claude Code が会話を要約し、その要約で作業を続けます。",
-  "contextSaver.compact.confirm": "圧縮"
+  "contextSaver.compact.confirm": "圧縮",
+  "narrowPanes.message": "「{group}」のペインが狭すぎます({cols} 桁)。",
+  "narrowPanes.detail": "Claude Code と Codex には約 80 桁が必要です。これより狭いと入力行とステータス行が折り返されます。",
+  "narrowPanes.useGrid": "グリッド配置にする",
+  "narrowPanes.maximize": "{name} を最大化"
 }

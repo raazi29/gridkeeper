@@ -46,6 +46,7 @@ import { isWindows } from "../lib/platform";
 import { splitForWrite } from "./writeChunks";
 import { emitTerminalMenu, rightClickDecision } from "./menuBridge";
 import { clampZoom, zoomStep } from "./zoom";
+import { noteTerminalCols } from "../actions/narrowPanes";
 
 export interface RendererStatus {
   /** Number of terminals currently using the WebGL renderer. */
@@ -757,6 +758,7 @@ function doFit(e: Entry) {
         if (dims.cols !== e.term.cols || dims.rows !== e.term.rows) e.fit.fit();
       }
       syncPtySize(e);
+      noteTerminalCols(e.id, e.term.cols);
     }
   }
   if (had !== e.hasSize || isShown(e) !== e.shownLast) scheduleReconcile(0);
@@ -1112,6 +1114,7 @@ export function disposeTerminal(id: SessionId): void {
   const e = entries.get(id);
   if (!e) return;
   entries.delete(id);
+  noteTerminalCols(id, null);
   e.disposed = true;
   e.gen++;
   const hadChannel = !!e.channel;

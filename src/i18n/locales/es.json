@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} no se está ejecutando.",
   "contextSaver.compact.title": "¿Compactar la conversación de «{name}»?",
   "contextSaver.compact.message": "Gridkeeper escribirá esto en el panel. Claude Code resume entonces la conversación y sigue trabajando con el resumen.",
-  "contextSaver.compact.confirm": "Compactar"
+  "contextSaver.compact.confirm": "Compactar",
+  "narrowPanes.message": "Los paneles de «{group}» son demasiado estrechos ({cols} columnas).",
+  "narrowPanes.detail": "Claude Code y Codex necesitan unas 80 columnas. En paneles más estrechos, la línea de entrada y la de estado se parten.",
+  "narrowPanes.useGrid": "Usar diseño en cuadrícula",
+  "narrowPanes.maximize": "Maximizar {name}"
 }

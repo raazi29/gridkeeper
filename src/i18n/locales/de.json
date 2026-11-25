@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} läuft nicht.",
   "contextSaver.compact.title": "Unterhaltung von „{name}“ komprimieren?",
   "contextSaver.compact.message": "Gridkeeper tippt dies in den Bereich. Claude Code fasst die Unterhaltung dann zusammen und arbeitet mit der Zusammenfassung weiter.",
-  "contextSaver.compact.confirm": "Komprimieren"
+  "contextSaver.compact.confirm": "Komprimieren",
+  "narrowPanes.message": "Die Bereiche in „{group}“ sind zu schmal ({cols} Spalten).",
+  "narrowPanes.detail": "Claude Code und Codex brauchen etwa 80 Spalten. In schmaleren Bereichen brechen Eingabezeile und Statuszeile um.",
+  "narrowPanes.useGrid": "Rasterlayout verwenden",
+  "narrowPanes.maximize": "{name} maximieren"
 }

@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} لا يعمل.",
   "contextSaver.compact.title": "ضغط محادثة «{name}»؟",
   "contextSaver.compact.message": "سيكتب Gridkeeper هذا في اللوحة. بعدها يلخّص Claude Code المحادثة ويواصل العمل بالملخص.",
-  "contextSaver.compact.confirm": "اضغط"
+  "contextSaver.compact.confirm": "اضغط",
+  "narrowPanes.message": "اللوحات في «{group}» ضيقة جدًا (عدد الأعمدة: {cols}).",
+  "narrowPanes.detail": "يحتاج Claude Code وCodex إلى نحو 80 عمودًا. في اللوحات الأضيق يلتف سطر الإدخال وسطر الحالة.",
+  "narrowPanes.useGrid": "استخدم تخطيط الشبكة",
+  "narrowPanes.maximize": "كبّر {name}"
 }

@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} 未在运行。",
   "contextSaver.compact.title": "压缩“{name}”的对话?",
   "contextSaver.compact.message": "Gridkeeper 会把这段内容输入到窗格中。随后 Claude Code 会总结对话,并基于总结继续工作。",
-  "contextSaver.compact.confirm": "压缩"
+  "contextSaver.compact.confirm": "压缩",
+  "narrowPanes.message": "“{group}”中的窗格太窄({cols} 列)。",
+  "narrowPanes.detail": "Claude Code 和 Codex 需要约 80 列。窗格更窄时,输入行和状态行会折行。",
+  "narrowPanes.useGrid": "使用网格布局",
+  "narrowPanes.maximize": "最大化 {name}"
 }

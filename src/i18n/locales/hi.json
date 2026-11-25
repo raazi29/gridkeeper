@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} नहीं चल रहा है।",
   "contextSaver.compact.title": "“{name}” की बातचीत संक्षिप्त करें?",
   "contextSaver.compact.message": "Gridkeeper इसे पैन में टाइप करेगा। फिर Claude Code बातचीत का सार बनाकर उसी सार के साथ काम जारी रखता है।",
-  "contextSaver.compact.confirm": "संक्षिप्त करें"
+  "contextSaver.compact.confirm": "संक्षिप्त करें",
+  "narrowPanes.message": "“{group}” के पैन बहुत संकरे हैं ({cols} कॉलम)।",
+  "narrowPanes.detail": "Claude Code और Codex को लगभग 80 कॉलम चाहिए। संकरे पैन में इनपुट लाइन और स्टेटस लाइन टूट जाती हैं।",
+  "narrowPanes.useGrid": "ग्रिड लेआउट इस्तेमाल करें",
+  "narrowPanes.maximize": "{name} को बड़ा करें"
 }

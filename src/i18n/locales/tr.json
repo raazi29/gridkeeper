@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} çalışmıyor.",
   "contextSaver.compact.title": "“{name}” konuşması sıkıştırılsın mı?",
   "contextSaver.compact.message": "Gridkeeper bunu bölmeye yazacak. Claude Code ardından konuşmayı özetler ve özetle çalışmaya devam eder.",
-  "contextSaver.compact.confirm": "Sıkıştır"
+  "contextSaver.compact.confirm": "Sıkıştır",
+  "narrowPanes.message": "“{group}” içindeki bölmeler çok dar ({cols} sütun).",
+  "narrowPanes.detail": "Claude Code ve Codex yaklaşık 80 sütun ister. Daha dar bölmelerde giriş satırı ve durum satırı kayar.",
+  "narrowPanes.useGrid": "Izgara düzenini kullan",
+  "narrowPanes.maximize": "{name} bölmesini büyüt"
 }

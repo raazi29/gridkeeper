@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} не запущен.",
   "contextSaver.compact.title": "Сжать разговор «{name}»?",
   "contextSaver.compact.message": "Gridkeeper введёт это в панель. Затем Claude Code кратко изложит разговор и продолжит работу с этим изложением.",
-  "contextSaver.compact.confirm": "Сжать"
+  "contextSaver.compact.confirm": "Сжать",
+  "narrowPanes.message": "Панели в «{group}» слишком узкие (столбцов: {cols}).",
+  "narrowPanes.detail": "Claude Code и Codex нужно около 80 столбцов. В более узких панелях строка ввода и строка состояния переносятся.",
+  "narrowPanes.useGrid": "Сетка",
+  "narrowPanes.maximize": "Развернуть {name}"
 }

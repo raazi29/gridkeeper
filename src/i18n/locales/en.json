@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} is not running.",
   "contextSaver.compact.title": "Compact the conversation of “{name}”?",
   "contextSaver.compact.message": "Gridkeeper will type this into the pane. Claude Code then summarises the conversation and keeps working with the summary.",
-  "contextSaver.compact.confirm": "Compact"
+  "contextSaver.compact.confirm": "Compact",
+  "narrowPanes.message": "Panes in “{group}” are too narrow ({cols} columns).",
+  "narrowPanes.detail": "Claude Code and Codex need about 80 columns. Narrower panes wrap their prompt and status line.",
+  "narrowPanes.useGrid": "Use grid layout",
+  "narrowPanes.maximize": "Maximize {name}"
 }

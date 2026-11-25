@@ -12,6 +12,7 @@ import { confirmCloseSession, confirmForceStop } from "../actions/commands";
 import { QuickLaunchButton } from "../components/QuickLaunch";
 import { AgentGlyph, IconBranch, IconClose, IconMaximize, IconMore, IconPlay, IconRestart, IconRestore, IconStop } from "./icons";
 import { beginPaneDrag, endPaneDrag } from "./paneDrag";
+import { nameParts } from "./paneName";
 import { AttentionLamp } from "../components/AttentionBits";
 import { RoleTag } from "../components/mission/RoleTag";
 import { buildSessionMenu, confirmRestart } from "../components/menus/sessionMenu";
@@ -205,6 +206,7 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
   useEffect(() => {
     if (editing) {
       renameDone.current = false;
+      inputRef.current?.focus();
       inputRef.current?.select();
     }
   }, [editing]);
@@ -375,7 +377,11 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
               setEditing(true);
             }}
           >
-            {meta.name}
+            {nameParts(meta.name).map((p, i) => (
+              <span key={i} className={i === 0 ? "pane-name-head" : "pane-name-tail"}>
+                {p}
+              </span>
+            ))}
           </span>
         )}
         {!isBrowser && <RoleTag role={meta.role} />}
@@ -448,7 +454,7 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
         )}
         <button
           type="button"
-          className={`pane-icon-btn${menuAnchor || appMenu.isOpen ? " is-active" : ""}`}
+          className={`pane-icon-btn pane-icon-btn--more${menuAnchor || appMenu.isOpen ? " is-active" : ""}`}
           title={t("pane.more")}
           aria-label={t("pane.moreActions")}
           aria-haspopup="menu"

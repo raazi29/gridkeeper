@@ -233,6 +233,8 @@
   user-select: none;
   cursor: default;
   min-width: 0;
+  /* Narrow panes drop the extras (see the @container rules after .pane-icon-btn--close). */
+  container-type: inline-size;
 }
 .pane[data-focused] .pane-header {
   color: var(--text-0);
@@ -312,17 +314,25 @@
   color: var(--text-1);
 }
 
-/* The name keeps its room: the cwd gives way first, then the chips (a name squeezed to "bui…" next to a
-   full path is the wrong way round). */
+/* The name keeps its room: the cwd gives way first, then the chips (never below a readable stub; narrow
+   headers drop them, see the @container rules below). A long name loses its middle, not its number ("Claude C… 8"). */
 .pane-name {
-  flex: 0 0 auto;
-  max-width: 45%;
-  min-width: 24px;
+  flex: 0 0.01 auto; /* shrinks last: chips and the cwd give way first */
+  display: inline-flex;
+  min-width: 32px;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 550;
   letter-spacing: -0.003em;
+}
+.pane-name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pane-name-tail {
+  flex: none;
+  white-space: pre;
 }
 
 .pane-rename {
@@ -343,6 +353,7 @@
 
 .pane-chip {
   flex: 0 1 auto;
+  min-width: 28px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -431,6 +442,33 @@
 .pane-icon-btn--close:hover {
   color: var(--err-fg);
   background: var(--err-soft);
+}
+
+/* Narrow panes: the name and status first. Everything dropped here is also in the ⋯ menu (new session,
+   maximize, restart, stop) or in a tooltip / the status bar (cwd, account, branch). */
+@container (max-width: 680px) {
+  .pane-cwd,
+  .pane-chip--account,
+  .pane-chip--branch {
+    display: none;
+  }
+}
+@container (max-width: 540px) {
+  .pane-actions .pane-icon-btn:not(.pane-icon-btn--more, .pane-icon-btn--close) {
+    display: none;
+  }
+}
+@container (max-width: 400px) {
+  .pane-chip--port,
+  .pane-header .hook-chip {
+    display: none;
+  }
+}
+@container (max-width: 280px) {
+  .pane-header .role-tag,
+  .pane-header .meter-chip {
+    display: none;
+  }
 }
 
 /* ---- menu -------------------------------------------------------------------------------- */

@@ -85,10 +85,17 @@ const TerminalPane = memo(function TerminalPane({ sessionId, groupId, index, cou
     (e: MouseEvent) => {
       if (useApp.getState().focusedSessionId !== sessionId) useApp.getState().setFocused(sessionId);
       const target = e.target as HTMLElement;
-      // Keyboard focus to the terminal, except for controls and the terminal itself (xterm focuses itself).
-      if (target.closest("input, button, textarea, [role=menu], .xterm, .pane-name")) return;
+      // Keyboard focus follows the pane you clicked: the highlighted pane is the one you type into. Text
+      // fields, menus and the terminal itself (xterm focuses itself) keep their own focus; overlay buttons
+      // (Start, Retry) may keep it too. Header buttons never take it: their menus and dialogs hand focus back
+      // to the terminal when they close, and a plain button like Maximize leaves it there.
+      if (target.closest("input, textarea, select, [role=menu], .xterm")) return;
+      if (target.closest(".pane-header button")) e.preventDefault();
+      else if (target.closest("button")) return;
       requestAnimationFrame(() => {
-        if (document.activeElement?.tagName !== "INPUT") focusTerminal(sessionId);
+        const a = document.activeElement as HTMLElement | null;
+        if (a?.tagName === "INPUT" || a?.tagName === "TEXTAREA" || a?.closest(".menu-root, [role=menu], .modal")) return;
+        focusTerminal(sessionId);
       });
     },
     [sessionId],

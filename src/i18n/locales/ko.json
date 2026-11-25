@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name}이(가) 실행 중이 아닙니다.",
   "contextSaver.compact.title": "“{name}”의 대화를 압축할까요?",
   "contextSaver.compact.message": "Gridkeeper가 이것을 창에 입력합니다. 그러면 Claude Code가 대화를 요약하고 그 요약으로 작업을 이어 갑니다.",
-  "contextSaver.compact.confirm": "압축"
+  "contextSaver.compact.confirm": "압축",
+  "narrowPanes.message": "“{group}”의 창이 너무 좁습니다({cols}열).",
+  "narrowPanes.detail": "Claude Code와 Codex는 약 80열이 필요합니다. 더 좁은 창에서는 입력 줄과 상태 줄이 줄바꿈됩니다.",
+  "narrowPanes.useGrid": "격자 배치 사용",
+  "narrowPanes.maximize": "{name} 최대화"
 }

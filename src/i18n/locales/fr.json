@@ -3043,5 +3043,9 @@
   "contextSaver.notRunning": "{name} n’est pas en cours d’exécution.",
   "contextSaver.compact.title": "Compacter la conversation de « {name} » ?",
   "contextSaver.compact.message": "Gridkeeper tapera ceci dans le volet. Claude Code résume alors la conversation et continue avec ce résumé.",
-  "contextSaver.compact.confirm": "Compacter"
+  "contextSaver.compact.confirm": "Compacter",
+  "narrowPanes.message": "Les volets de « {group} » sont trop étroits ({cols} colonnes).",
+  "narrowPanes.detail": "Claude Code et Codex ont besoin d’environ 80 colonnes. Dans un volet plus étroit, la ligne de saisie et la ligne d’état passent à la ligne.",
+  "narrowPanes.useGrid": "Disposition en grille",
+  "narrowPanes.maximize": "Agrandir {name}"
 }
