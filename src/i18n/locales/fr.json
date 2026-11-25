@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "Proposer à partir de",
   "mcNode.menu.startAgent": "Lancer un agent sur cette tâche…",
   "newSession.titleTask": "Lancer un agent sur une tâche",
-  "newSession.taskNote": "Tâche : {task}. La nouvelle session devient @responsable de la tâche et reçoit une consigne de départ qui la nomme dès qu’elle est prête ; dans un projet git, elle travaille dans son propre worktree et sa propre branche."
+  "newSession.taskNote": "Tâche : {task}. La nouvelle session devient @responsable de la tâche et reçoit une consigne de départ qui la nomme dès qu’elle est prête ; dans un projet git, elle travaille dans son propre worktree et sa propre branche.",
+  "command.workspace.checkOverlaps": "Chercher les modifications qui se chevauchent",
+  "mc.header.checkOverlaps": "Modifications qui se chevauchent…",
+  "overlaps.needTwo": "La vérification demande au moins deux agents travaillant dans des checkouts différents (worktrees).",
+  "overlaps.none": "Aucun fichier en commun entre les checkouts des agents ({count} vérifiés).",
+  "overlaps.title": "Modifications qui se chevauchent ({count})",
+  "overlaps.message": "Ces agents modifient les mêmes fichiers sur leurs branches ou dans du travail non commité. Coordonnez-les maintenant pour éviter un conflit de fusion plus tard.",
+  "overlaps.messageAction": "Leur écrire…",
+  "overlaps.what": "agents dont les modifications se chevauchent"
 }

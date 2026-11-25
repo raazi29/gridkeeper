@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "Sugerir a partir de",
   "mcNode.menu.startAgent": "Iniciar un agente para esta tarea…",
   "newSession.titleTask": "Iniciar un agente para una tarea",
-  "newSession.taskNote": "Tarea: {task}. La nueva sesión queda como @responsable de la tarea y recibe una instrucción inicial con ella cuando esté lista; en un proyecto git trabaja en su propio worktree y rama."
+  "newSession.taskNote": "Tarea: {task}. La nueva sesión queda como @responsable de la tarea y recibe una instrucción inicial con ella cuando esté lista; en un proyecto git trabaja en su propio worktree y rama.",
+  "command.workspace.checkOverlaps": "Buscar ediciones que se solapan",
+  "mc.header.checkOverlaps": "Buscar ediciones solapadas…",
+  "overlaps.needTwo": "La comprobación necesita al menos dos agentes trabajando en checkouts distintos (worktrees).",
+  "overlaps.none": "No hay archivos solapados entre los checkouts de los agentes ({count} revisados).",
+  "overlaps.title": "Ediciones solapadas ({count})",
+  "overlaps.message": "Estos agentes cambian los mismos archivos en sus ramas o en trabajo sin confirmar. Coordínalos ahora para evitar un conflicto de fusión después.",
+  "overlaps.messageAction": "Enviarles un mensaje…",
+  "overlaps.what": "agentes con ediciones solapadas"
 }

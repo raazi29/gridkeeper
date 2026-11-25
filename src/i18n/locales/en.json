@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "Suggest at",
   "mcNode.menu.startAgent": "Start an agent on this task…",
   "newSession.titleTask": "Start an agent on a task",
-  "newSession.taskNote": "Task: {task}. The new session gets this task as its @owner and a starter prompt naming it once it is ready; with a git project it works in its own worktree and branch."
+  "newSession.taskNote": "Task: {task}. The new session gets this task as its @owner and a starter prompt naming it once it is ready; with a git project it works in its own worktree and branch.",
+  "command.workspace.checkOverlaps": "Check for overlapping edits",
+  "mc.header.checkOverlaps": "Check overlapping edits…",
+  "overlaps.needTwo": "Overlap check needs at least two agents working in different checkouts (worktrees).",
+  "overlaps.none": "No overlapping files between the agents’ checkouts ({count} checked).",
+  "overlaps.title": "Overlapping edits ({count})",
+  "overlaps.message": "These agents change the same files on their branches or in uncommitted work. Coordinate them now to avoid a merge conflict later.",
+  "overlaps.messageAction": "Message them…",
+  "overlaps.what": "agents with overlapping edits"
 }

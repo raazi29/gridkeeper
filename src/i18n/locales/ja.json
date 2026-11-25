@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "提案するしきい値",
   "mcNode.menu.startAgent": "このタスクでエージェントを開始…",
   "newSession.titleTask": "タスクでエージェントを開始",
-  "newSession.taskNote": "タスク: {task}。新しいセッションはこのタスクの @担当 になり、準備ができたらタスクを伝える最初のプロンプトを受け取ります。git プロジェクトでは専用の worktree とブランチで作業します。"
+  "newSession.taskNote": "タスク: {task}。新しいセッションはこのタスクの @担当 になり、準備ができたらタスクを伝える最初のプロンプトを受け取ります。git プロジェクトでは専用の worktree とブランチで作業します。",
+  "command.workspace.checkOverlaps": "重なる編集を確認",
+  "mc.header.checkOverlaps": "重なる編集を確認…",
+  "overlaps.needTwo": "確認には、別々のチェックアウト (worktree) で作業するエージェントが 2 つ以上必要です。",
+  "overlaps.none": "エージェントのチェックアウト間で重なるファイルはありません({count} 件を確認)。",
+  "overlaps.title": "重なる編集 ({count})",
+  "overlaps.message": "これらのエージェントは、ブランチまたは未コミットの作業で同じファイルを変更しています。後でマージ競合にならないよう、今のうちに調整してください。",
+  "overlaps.messageAction": "メッセージを送る…",
+  "overlaps.what": "編集が重なっているエージェント"
 }

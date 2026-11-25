@@ -3,6 +3,7 @@
 import { EXPERIENCE_COMMANDS } from "./experienceCommands";
 import { notify } from "./notify";
 import { compactNow, handoffAndStartFresh } from "./contextSaver";
+import { checkOverlaps } from "./overlaps";
 import {
   clearSession,
   closeSession,
@@ -371,6 +372,7 @@ export const COMMANDS: Command[] = withTitles([
       if (id) return confirmForceStop(id);
     },
   },
+  { id: "workspace.checkOverlaps", category: "Workspace", run: () => checkOverlaps() },
   {
     id: "session.handoffFresh",
     category: "Session",

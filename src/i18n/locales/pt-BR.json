@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "Sugerir a partir de",
   "mcNode.menu.startAgent": "Iniciar um agente nesta tarefa…",
   "newSession.titleTask": "Iniciar um agente em uma tarefa",
-  "newSession.taskNote": "Tarefa: {task}. A nova sessão vira @responsável pela tarefa e recebe uma instrução inicial com ela quando estiver pronta; em um projeto git, trabalha em seu próprio worktree e branch."
+  "newSession.taskNote": "Tarefa: {task}. A nova sessão vira @responsável pela tarefa e recebe uma instrução inicial com ela quando estiver pronta; em um projeto git, trabalha em seu próprio worktree e branch.",
+  "command.workspace.checkOverlaps": "Verificar edições sobrepostas",
+  "mc.header.checkOverlaps": "Verificar edições sobrepostas…",
+  "overlaps.needTwo": "A verificação precisa de pelo menos dois agentes trabalhando em checkouts diferentes (worktrees).",
+  "overlaps.none": "Nenhum arquivo em comum entre os checkouts dos agentes ({count} verificados).",
+  "overlaps.title": "Edições sobrepostas ({count})",
+  "overlaps.message": "Estes agentes alteram os mesmos arquivos em seus branches ou em trabalho não commitado. Coordene-os agora para evitar um conflito de merge depois.",
+  "overlaps.messageAction": "Enviar mensagem…",
+  "overlaps.what": "agentes com edições sobrepostas"
 }

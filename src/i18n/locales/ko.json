@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "제안 기준",
   "mcNode.menu.startAgent": "이 작업으로 에이전트 시작…",
   "newSession.titleTask": "작업으로 에이전트 시작",
-  "newSession.taskNote": "작업: {task}. 새 세션이 이 작업의 @담당자가 되고, 준비되면 작업을 알려 주는 시작 프롬프트를 받습니다. git 프로젝트에서는 자체 worktree와 브랜치에서 작업합니다."
+  "newSession.taskNote": "작업: {task}. 새 세션이 이 작업의 @담당자가 되고, 준비되면 작업을 알려 주는 시작 프롬프트를 받습니다. git 프로젝트에서는 자체 worktree와 브랜치에서 작업합니다.",
+  "command.workspace.checkOverlaps": "겹치는 편집 확인",
+  "mc.header.checkOverlaps": "겹치는 편집 확인…",
+  "overlaps.needTwo": "확인하려면 서로 다른 체크아웃(worktree)에서 작업하는 에이전트가 두 개 이상 필요합니다.",
+  "overlaps.none": "에이전트 체크아웃 사이에 겹치는 파일이 없습니다({count}개 확인).",
+  "overlaps.title": "겹치는 편집 ({count})",
+  "overlaps.message": "이 에이전트들은 각자의 브랜치나 커밋하지 않은 작업에서 같은 파일을 바꾸고 있습니다. 나중에 병합 충돌이 나지 않도록 지금 조율하세요.",
+  "overlaps.messageAction": "메시지 보내기…",
+  "overlaps.what": "편집이 겹치는 에이전트"
 }

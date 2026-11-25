@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "Vorschlagen ab",
   "mcNode.menu.startAgent": "Agenten für diese Aufgabe starten…",
   "newSession.titleTask": "Agenten für eine Aufgabe starten",
-  "newSession.taskNote": "Aufgabe: {task}. Die neue Sitzung wird als @Owner der Aufgabe eingetragen und erhält eine Startanweisung, sobald sie bereit ist; in einem Git-Projekt arbeitet sie in einem eigenen Worktree und Branch."
+  "newSession.taskNote": "Aufgabe: {task}. Die neue Sitzung wird als @Owner der Aufgabe eingetragen und erhält eine Startanweisung, sobald sie bereit ist; in einem Git-Projekt arbeitet sie in einem eigenen Worktree und Branch.",
+  "command.workspace.checkOverlaps": "Auf überschneidende Änderungen prüfen",
+  "mc.header.checkOverlaps": "Überschneidende Änderungen prüfen…",
+  "overlaps.needTwo": "Die Prüfung braucht mindestens zwei Agenten, die in verschiedenen Checkouts (Worktrees) arbeiten.",
+  "overlaps.none": "Keine überschneidenden Dateien zwischen den Checkouts der Agenten ({count} geprüft).",
+  "overlaps.title": "Überschneidende Änderungen ({count})",
+  "overlaps.message": "Diese Agenten ändern dieselben Dateien auf ihren Branches oder in nicht committeter Arbeit. Stimmen Sie sie jetzt ab, um später einen Merge-Konflikt zu vermeiden.",
+  "overlaps.messageAction": "Nachricht senden…",
+  "overlaps.what": "Agenten mit überschneidenden Änderungen"
 }

@@ -18,6 +18,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { confirmCloseSession, deleteGroupFlow, jumpToSession } from "../../actions/commands";
+import { checkOverlaps } from "../../actions/overlaps";
 import { closeSessions, messageSessions, restartSessions, restartTargets, stopSessions } from "../../actions/groupActions";
 import { closeSession, startSession } from "../../actions/sessions";
 import { t, useT, type MessageKey } from "../../i18n";
@@ -278,6 +279,7 @@ function headerMenu(projectDir: string | null, deck: MenuItem[] = []): MenuItem[
       },
     },
     { label: t("mc.header.replay"), onSelect: () => openReplay(projectDir) },
+    { label: t("mc.header.checkOverlaps"), onSelect: () => void checkOverlaps() },
     "separator",
     { label: t("mc.header.copyPath"), disabled: !projectDir, onSelect: () => projectDir && void copyText(projectDir, t("mc.header.pathCopied")) },
     { label: t("mc.header.showFolder", { app: fileManagerName() }), disabled: !projectDir, onSelect: () => projectDir && void revealPath(projectDir) },

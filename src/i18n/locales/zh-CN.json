@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "建议阈值",
   "mcNode.menu.startAgent": "为此任务启动代理…",
   "newSession.titleTask": "为任务启动代理",
-  "newSession.taskNote": "任务:{task}。新会话会成为该任务的 @负责人,就绪后收到一条说明该任务的起始提示;在 git 项目中,它在自己的 worktree 和分支中工作。"
+  "newSession.taskNote": "任务:{task}。新会话会成为该任务的 @负责人,就绪后收到一条说明该任务的起始提示;在 git 项目中,它在自己的 worktree 和分支中工作。",
+  "command.workspace.checkOverlaps": "检查重叠的修改",
+  "mc.header.checkOverlaps": "检查重叠的修改…",
+  "overlaps.needTwo": "检查需要至少两个在不同检出(worktree)中工作的代理。",
+  "overlaps.none": "各代理的检出之间没有重叠的文件(已检查 {count} 个)。",
+  "overlaps.title": "重叠的修改({count})",
+  "overlaps.message": "这些代理在各自的分支或未提交的工作中修改了相同的文件。现在协调好,以免之后出现合并冲突。",
+  "overlaps.messageAction": "给他们发消息…",
+  "overlaps.what": "修改重叠的代理"
 }

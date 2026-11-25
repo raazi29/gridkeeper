@@ -3031,5 +3031,13 @@
   "settings.agents.contextSaverPct": "Şu düzeyde öner",
   "mcNode.menu.startAgent": "Bu görev için ajan başlat…",
   "newSession.titleTask": "Bir görev için ajan başlat",
-  "newSession.taskNote": "Görev: {task}. Yeni oturum görevin @sahibi olur ve hazır olduğunda görevi anlatan bir başlangıç mesajı alır; git projesinde kendi worktree ve dalında çalışır."
+  "newSession.taskNote": "Görev: {task}. Yeni oturum görevin @sahibi olur ve hazır olduğunda görevi anlatan bir başlangıç mesajı alır; git projesinde kendi worktree ve dalında çalışır.",
+  "command.workspace.checkOverlaps": "Çakışan düzenlemeleri denetle",
+  "mc.header.checkOverlaps": "Çakışan düzenlemeleri denetle…",
+  "overlaps.needTwo": "Denetim için farklı checkout’larda (worktree) çalışan en az iki ajan gerekir.",
+  "overlaps.none": "Ajanların checkout’ları arasında ortak dosya yok ({count} denetlendi).",
+  "overlaps.title": "Çakışan düzenlemeler ({count})",
+  "overlaps.message": "Bu ajanlar dallarında veya commit edilmemiş işlerinde aynı dosyaları değiştiriyor. Sonradan birleştirme çakışması yaşamamak için onları şimdi koordine edin.",
+  "overlaps.messageAction": "Mesaj gönder…",
+  "overlaps.what": "düzenlemeleri çakışan ajanlar"
 }
