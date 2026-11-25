@@ -11,6 +11,7 @@ import { recordActivity, sessionLabelOf } from "../store/activity";
 import { useAttention } from "../store/attention";
 import { actionToast } from "../store/uiStore";
 import { tailLines } from "../components/util/fleet";
+import { codeMapHint } from "../lib/codeMap";
 
 /** Delay after the process is running before the first check when no quiet transition was seen. */
 export const QUIET_FALLBACK_MS = 6000;
@@ -40,6 +41,12 @@ function log(id: SessionId, level: "info" | "needs" | "error", message: string, 
 
 const armed = new Map<SessionId, () => void>();
 
+/** Project folder of the workspace holding `id`. */
+function projectDirOf(id: SessionId): string | null {
+  const p = useApp.getState().persisted;
+  return p.workspaces.find((w) => w.groups.some((g) => g.sessionIds.includes(id)))?.projectDir ?? null;
+}
+
 /** Arm a one-shot starter prompt for a session. Returns a cancel function. */
 export function armStarterPrompt(id: SessionId, text: string): () => void {
   armed.get(id)?.();
@@ -64,7 +71,9 @@ export function armStarterPrompt(id: SessionId, text: string): () => void {
     if (done) return;
     cleanup();
     try {
-      await send(id, text);
+      // A code knowledge graph in the project (graphify) saves the agent most of its exploration tokens.
+      const map = await codeMapHint(projectDirOf(id));
+      await send(id, map ? `${text} ${map}` : text);
       log(id, "info", byUser ? "starter prompt sent (by you)" : "starter prompt sent", "sent");
     } catch (e) {
       log(id, "error", `starter prompt failed: ${errorMessage(e)}`, "failed");
