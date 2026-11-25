@@ -22,14 +22,16 @@ import { MemoryPressureNotice } from "./ResourceWarnings";
 import { pickExecutable, pickFolder } from "./util/pick";
 import { AGENT_LABEL } from "./util/session";
 import { defaultWorktreePath, isValidBranchName, splitArgs } from "./util/text";
+import { slugify } from "../lib/missionDoc";
 import { isBrowserCapable, startWithBrowser } from "./agentBrowser/store";
+import { afterTaskSessionCreated, taskAgentName, taskBranch, type TaskRef } from "../actions/taskDispatch";
 
 type WtMode = "none" | "existing" | "new";
 type PathState = { status: "idle" | "checking" | "ok" | "missing" | "unknown"; normalized?: string };
 
 const AGENTS: AgentKind[] = ["powershell", "claude", "codex", "generic"];
 
-export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: string; preset?: LayoutPreset; onClose: () => void }) {
+export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?: string; preset?: LayoutPreset; task?: TaskRef; onClose: () => void }) {
   const t = useT();
   const last = useUi((s) => s.lastSession);
   const agents = useApp((s) => s.agents);
@@ -42,10 +44,12 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
     return w?.groups.map((g) => `${g.id}\u0000${g.name}`) ?? [];
   }));
 
-  const [agent, setAgent] = useState<AgentKind>(last.agent);
+  // A task needs an agent that can read a prompt: a shell / custom command falls back to Claude.
+  const [agent, setAgent] = useState<AgentKind>(task && (last.agent === "powershell" || last.agent === "generic") ? "claude" : last.agent);
+  const taskName = useMemo(() => (task ? taskAgentName(task.text) : ""), [task]);
   /** Account of the selected agent (Claude / Codex / catalog tool with account support). */
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [cwd, setCwd] = useState(ws?.projectDir ?? "");
+  const [cwd, setCwd] = useState(task?.projectDir ?? ws?.projectDir ?? "");
   const [pathState, setPathState] = useState<PathState>({ status: "idle" });
   const [git, setGit] = useState<GitInfo | null>(null);
   const [wtMode, setWtMode] = useState<WtMode>("none");
@@ -54,8 +58,10 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
   const [newBranch, setNewBranch] = useState(true);
   const [wtPath, setWtPath] = useState("");
   const [wtPathEdited, setWtPathEdited] = useState(false);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<string | null>(null);
+  const [name, setName] = useState(taskName);
+  const [role, setRole] = useState<string | null>(task ? "builder" : null);
+  /** For a task: switch to "new worktree" once, when the folder turns out to be a git repo. */
+  const taskWtApplied = useRef(false);
   const [giveBrowser, setGiveBrowser] = useState(false);
   const [argsText, setArgsText] = useState("");
   const [command, setCommand] = useState("");
@@ -106,8 +112,17 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
   }, []);
 
   useEffect(() => {
-    if (!git?.isRepo) setWtMode("none");
-  }, [git]);
+    if (!git?.isRepo) {
+      setWtMode("none");
+      return;
+    }
+    if (task && !taskWtApplied.current) {
+      taskWtApplied.current = true;
+      setWtMode("new");
+      setNewBranch(true);
+      setBranch(taskBranch(taskName));
+    }
+  }, [git, task, taskName]);
 
   useEffect(() => {
     if (!wtPathEdited && git?.root) setWtPath(branch.trim() ? defaultWorktreePath(git.root, branch) : "");
@@ -222,7 +237,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
 
       const app = useApp.getState();
       if (preset) app.updateLayout(target, { preset, maximized: null });
-      const n = Math.min(8, Math.max(1, count));
+      const n = task ? 1 : Math.min(8, Math.max(1, count));
       for (let i = 0; i < n; i++) {
         const withBrowser = giveBrowser && isBrowserCapable(agent);
         const id = newSession({
@@ -240,6 +255,8 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
         });
         // Opt in before the launch: the adapter reads the opt-in when it builds the command line.
         if (withBrowser) void startWithBrowser(id);
+        const owner = slugify(name.trim() || taskName);
+        if (task && owner && agent !== "powershell") afterTaskSessionCreated(id, owner, task);
       }
       useUi.getState().setLastSession({ agent, profileId: showAccounts && profileId ? profileId : last.profileId });
       // Make sure the target group is visible.
@@ -255,7 +272,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
     }
   };
 
-  const title = preset === "columns" ? t("newSession.titleSplitColumns") : preset === "rows" ? t("newSession.titleSplitRows") : t("newSession.title");
+  const title = task ? t("newSession.titleTask") : preset === "columns" ? t("newSession.titleSplitColumns") : preset === "rows" ? t("newSession.titleSplitRows") : t("newSession.title");
 
   return (
     <Modal
@@ -267,7 +284,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           <span className="footer-note">{t.rich("newSession.footerHint", { kbd: (c) => <kbd className="kbd">{c}</kbd> })}</span>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" onClick={() => void submit()} disabled={!canSubmit}>
-            {busy ? t("newSession.starting") : count > 1 ? t("newSession.startMany", { count }) : t("newSession.startOne")}
+            {busy ? t("newSession.starting") : count > 1 && !task ? t("newSession.startMany", { count }) : t("newSession.startOne")}
           </Button>
         </>
       }
@@ -285,7 +302,12 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           }
         }}
       >
-        <MemoryPressureNotice count={count} />
+        {task && (
+          <div className="callout" role="note">
+            {t("newSession.taskNote", { task: task.text })}
+          </div>
+        )}
+        <MemoryPressureNotice count={task ? 1 : count} />
         <Field label={t("newSession.agent")}>
           <Segmented
             ariaLabel={t("newSession.agent")}
@@ -508,6 +530,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
         </Field>
 
         <div className="field-pair">
+          {!task && (
           <Field label={t("newSession.count")}>
             <div className="stepper" role="group" aria-label={t("newSession.countAria")}>
               <button type="button" className="stepper-btn" aria-label={t("newSession.fewer")} disabled={count <= 1} onClick={() => setCount((c) => Math.max(1, c - 1))}>
@@ -521,6 +544,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
               </button>
             </div>
           </Field>
+          )}
           <Field label={t("newSession.group")}>
             <Select value={target} onChange={(e) => setTarget(e.target.value)} aria-label={t("newSession.targetGroup")}>
               {groups.map((g) => {

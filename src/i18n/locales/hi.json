@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "संदर्भ बचत",
   "settings.agents.contextSaverLabel": "Claude पैन का संदर्भ भरने लगे तो हैंडऑफ़ सुझाएँ",
   "settings.agents.contextSaverHint": "लागत मीटर ज़रूरी है। आपकी पुष्टि से पहले कुछ भी टाइप नहीं होता; सेशन मेन्यू में Claude और Codex पैन के लिए संदर्भ › हैंडऑफ़ करें और नए सिरे से शुरू करें तथा अभी संक्षिप्त करें हैं।",
-  "settings.agents.contextSaverPct": "इस पर सुझाएँ"
+  "settings.agents.contextSaverPct": "इस पर सुझाएँ",
+  "mcNode.menu.startAgent": "इस टास्क पर एजेंट शुरू करें…",
+  "newSession.titleTask": "किसी टास्क पर एजेंट शुरू करें",
+  "newSession.taskNote": "टास्क: {task}। नया सेशन इस टास्क का @मालिक बनता है और तैयार होने पर इसे बताने वाला शुरुआती संदेश पाता है; git प्रोजेक्ट में यह अपने worktree और ब्रांच में काम करता है।"
 }

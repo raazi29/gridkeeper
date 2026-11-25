@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "موفّر السياق",
   "settings.agents.contextSaverLabel": "اقترح التسليم عندما يرتفع سياق لوحة Claude",
   "settings.agents.contextSaverHint": "يتطلب عدّاد التكلفة. لا يُكتب شيء قبل تأكيدك؛ تحتوي قائمة الجلسة على السياق › التسليم والبدء من جديد واضغط الآن للوحات Claude وCodex.",
-  "settings.agents.contextSaverPct": "اقترح عند"
+  "settings.agents.contextSaverPct": "اقترح عند",
+  "mcNode.menu.startAgent": "تشغيل وكيل على هذه المهمة…",
+  "newSession.titleTask": "تشغيل وكيل على مهمة",
+  "newSession.taskNote": "المهمة: {task}. تصبح الجلسة الجديدة @مالكة المهمة وتتلقى رسالة بدء تسمّيها عندما تجهز؛ وفي مشروع git تعمل في worktree وفرع خاصين بها."
 }

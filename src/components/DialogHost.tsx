@@ -15,7 +15,7 @@ export function DialogHost() {
   if (!dialog) return null;
   switch (dialog.kind) {
     case "newSession":
-      return <NewSessionDialog groupId={dialog.groupId} preset={dialog.preset} onClose={close} />;
+      return <NewSessionDialog groupId={dialog.groupId} preset={dialog.preset} task={dialog.task} onClose={close} />;
     case "newWorkspace":
       return <NewWorkspaceDialog onClose={close} />;
     case "settings":

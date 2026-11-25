@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "Economia de contexto",
   "settings.agents.contextSaverLabel": "Sugerir uma passagem quando o contexto de um painel do Claude ficar alto",
   "settings.agents.contextSaverHint": "Requer o medidor de custo. Nada é digitado antes da sua confirmação; o menu da sessão tem Contexto › Passar o bastão e recomeçar e Compactar agora para painéis do Claude e do Codex.",
-  "settings.agents.contextSaverPct": "Sugerir a partir de"
+  "settings.agents.contextSaverPct": "Sugerir a partir de",
+  "mcNode.menu.startAgent": "Iniciar um agente nesta tarefa…",
+  "newSession.titleTask": "Iniciar um agente em uma tarefa",
+  "newSession.taskNote": "Tarefa: {task}. A nova sessão vira @responsável pela tarefa e recebe uma instrução inicial com ela quando estiver pronta; em um projeto git, trabalha em seu próprio worktree e branch."
 }

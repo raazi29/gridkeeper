@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "Экономия контекста",
   "settings.agents.contextSaverLabel": "Предлагать передачу дел, когда контекст панели Claude заполняется",
   "settings.agents.contextSaverHint": "Нужен счётчик стоимости. Ничего не вводится без вашего подтверждения; в меню сеанса есть Контекст › Передать дела и начать заново и Сжать сейчас для панелей Claude и Codex.",
-  "settings.agents.contextSaverPct": "Предлагать от"
+  "settings.agents.contextSaverPct": "Предлагать от",
+  "mcNode.menu.startAgent": "Запустить агента на эту задачу…",
+  "newSession.titleTask": "Запустить агента на задачу",
+  "newSession.taskNote": "Задача: {task}. Новый сеанс станет @исполнителем задачи и, когда будет готов, получит стартовое сообщение с ней; в git-проекте он работает в собственном worktree и ветке."
 }

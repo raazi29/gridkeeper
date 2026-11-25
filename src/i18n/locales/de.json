@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "Kontextsparer",
   "settings.agents.contextSaverLabel": "Übergabe vorschlagen, wenn der Kontext eines Claude-Bereichs hoch wird",
   "settings.agents.contextSaverHint": "Benötigt die Kostenanzeige. Nichts wird getippt, bevor Sie bestätigen; das Sitzungsmenü enthält Kontext › Übergeben & neu starten und Jetzt komprimieren für Claude- und Codex-Bereiche.",
-  "settings.agents.contextSaverPct": "Vorschlagen ab"
+  "settings.agents.contextSaverPct": "Vorschlagen ab",
+  "mcNode.menu.startAgent": "Agenten für diese Aufgabe starten…",
+  "newSession.titleTask": "Agenten für eine Aufgabe starten",
+  "newSession.taskNote": "Aufgabe: {task}. Die neue Sitzung wird als @Owner der Aufgabe eingetragen und erhält eine Startanweisung, sobald sie bereit ist; in einem Git-Projekt arbeitet sie in einem eigenen Worktree und Branch."
 }

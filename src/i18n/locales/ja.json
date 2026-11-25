@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "コンテキスト節約",
   "settings.agents.contextSaverLabel": "Claude ペインのコンテキストが多くなったら引き継ぎを提案",
   "settings.agents.contextSaverHint": "コストメーターが必要です。確認するまで何も入力されません。セッションメニューには Claude と Codex のペイン用に「コンテキスト › 引き継いで新しく始める」と「今すぐ圧縮」があります。",
-  "settings.agents.contextSaverPct": "提案するしきい値"
+  "settings.agents.contextSaverPct": "提案するしきい値",
+  "mcNode.menu.startAgent": "このタスクでエージェントを開始…",
+  "newSession.titleTask": "タスクでエージェントを開始",
+  "newSession.taskNote": "タスク: {task}。新しいセッションはこのタスクの @担当 になり、準備ができたらタスクを伝える最初のプロンプトを受け取ります。git プロジェクトでは専用の worktree とブランチで作業します。"
 }

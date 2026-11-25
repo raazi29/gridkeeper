@@ -8,7 +8,8 @@ import type { AgentKind, Diagnostics, LayoutPreset } from "../lib/types";
 // ---- dialogs -----------------------------------------------------------------
 
 export type DialogState =
-  | { kind: "newSession"; groupId?: string; preset?: LayoutPreset }
+  /** `task`: "Start an agent on this task" (actions/taskDispatch) pre-fills the dialog for a mission task. */
+  | { kind: "newSession"; groupId?: string; preset?: LayoutPreset; task?: { line: number; text: string; projectDir: string } }
   | { kind: "newWorkspace" }
   | { kind: "settings"; section?: string }
   | { kind: "profiles" }

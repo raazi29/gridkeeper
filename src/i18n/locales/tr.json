@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "Bağlam tasarrufu",
   "settings.agents.contextSaverLabel": "Bir Claude bölmesinin bağlamı dolarken devir öner",
   "settings.agents.contextSaverHint": "Maliyet ölçerini gerektirir. Siz onaylamadan hiçbir şey yazılmaz; oturum menüsünde Claude ve Codex bölmeleri için Bağlam › Devret ve baştan başla ile Şimdi sıkıştır bulunur.",
-  "settings.agents.contextSaverPct": "Şu düzeyde öner"
+  "settings.agents.contextSaverPct": "Şu düzeyde öner",
+  "mcNode.menu.startAgent": "Bu görev için ajan başlat…",
+  "newSession.titleTask": "Bir görev için ajan başlat",
+  "newSession.taskNote": "Görev: {task}. Yeni oturum görevin @sahibi olur ve hazır olduğunda görevi anlatan bir başlangıç mesajı alır; git projesinde kendi worktree ve dalında çalışır."
 }

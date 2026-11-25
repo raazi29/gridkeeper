@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "Context saver",
   "settings.agents.contextSaverLabel": "Suggest a handoff when a Claude pane’s context runs high",
   "settings.agents.contextSaverHint": "Needs the cost meter. Nothing is typed until you confirm; the session menu has Context › Hand off & start fresh and Compact now for Claude and Codex panes.",
-  "settings.agents.contextSaverPct": "Suggest at"
+  "settings.agents.contextSaverPct": "Suggest at",
+  "mcNode.menu.startAgent": "Start an agent on this task…",
+  "newSession.titleTask": "Start an agent on a task",
+  "newSession.taskNote": "Task: {task}. The new session gets this task as its @owner and a starter prompt naming it once it is ready; with a git project it works in its own worktree and branch."
 }

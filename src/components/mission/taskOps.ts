@@ -6,6 +6,7 @@ import { t as translate } from "../../i18n";
 import { addTaskOwner, changeTaskState, nextState, ownerMatches, setTaskOwners, slugify, teamSlugs, type Task, type TaskState, type TeamMember } from "../../lib/missionDoc";
 import { editMission } from "../../store/missionDoc";
 import type { MenuItem } from "../ui/Menu";
+import { startAgentOnTask } from "../../actions/taskDispatch";
 
 export const BOX: Record<TaskState, string> = { todo: "[ ]", doing: "[~]", done: "[x]", blocked: "[!]" };
 /** A task state as a word in the current UI language (getters: never frozen at import time). */
@@ -75,5 +76,7 @@ export function taskMenuItems(dir: string, t: Task, team: readonly TeamMember[])
     "separator",
     { label: translate("mcNode.menu.assignTo"), children: owners.length ? owners : [{ label: translate("mcNode.menu.noTeammates"), disabled: true }] },
     { label: translate("mcNode.menu.unassign"), disabled: t.owners.length === 0, onSelect: () => void reassignTask(dir, t, null) },
+    "separator",
+    { label: translate("mcNode.menu.startAgent"), disabled: t.state === "done", onSelect: () => startAgentOnTask({ line: t.line, text: t.text, projectDir: dir }) },
   ];
 }

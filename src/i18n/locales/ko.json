@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "컨텍스트 절약",
   "settings.agents.contextSaverLabel": "Claude 창의 컨텍스트가 높아지면 인계 제안",
   "settings.agents.contextSaverHint": "비용 미터가 필요합니다. 확인 전에는 아무것도 입력되지 않습니다. 세션 메뉴에 Claude와 Codex 창용 컨텍스트 › 인계하고 새로 시작, 지금 압축이 있습니다.",
-  "settings.agents.contextSaverPct": "제안 기준"
+  "settings.agents.contextSaverPct": "제안 기준",
+  "mcNode.menu.startAgent": "이 작업으로 에이전트 시작…",
+  "newSession.titleTask": "작업으로 에이전트 시작",
+  "newSession.taskNote": "작업: {task}. 새 세션이 이 작업의 @담당자가 되고, 준비되면 작업을 알려 주는 시작 프롬프트를 받습니다. git 프로젝트에서는 자체 worktree와 브랜치에서 작업합니다."
 }

@@ -3028,5 +3028,8 @@
   "settings.agents.contextSaver": "上下文节省",
   "settings.agents.contextSaverLabel": "Claude 窗格的上下文偏高时建议交接",
   "settings.agents.contextSaverHint": "需要开启费用计量。你确认之前不会输入任何内容;会话菜单为 Claude 和 Codex 窗格提供“上下文 › 交接并重新开始”和“立即压缩”。",
-  "settings.agents.contextSaverPct": "建议阈值"
+  "settings.agents.contextSaverPct": "建议阈值",
+  "mcNode.menu.startAgent": "为此任务启动代理…",
+  "newSession.titleTask": "为任务启动代理",
+  "newSession.taskNote": "任务:{task}。新会话会成为该任务的 @负责人,就绪后收到一条说明该任务的起始提示;在 git 项目中,它在自己的 worktree 和分支中工作。"
 }
