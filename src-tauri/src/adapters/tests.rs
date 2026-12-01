@@ -47,6 +47,7 @@ fn spec(agent: AgentKind, cwd: &str) -> SessionSpec {
         resume: ResumeMode::None,
         agent_session_id: None,
         preset: None,
+        remote: None,
         cols: 80,
         rows: 24,
     }

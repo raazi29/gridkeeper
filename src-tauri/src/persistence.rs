@@ -245,6 +245,16 @@ fn sanitize_settings(s: &mut Settings) {
     }
     s.keybindings.retain(|k, v| !has_nul(k) && !has_nul(v));
     crate::testrun::sanitize_settings(&mut s.test_runs);
+    // Remote hosts: unique non-empty ids, a host, no NUL; at most 32.
+    let mut ids = std::collections::HashSet::new();
+    s.remote_hosts.retain(|h| {
+        !h.id.trim().is_empty()
+            && !h.host.trim().is_empty()
+            && ![&h.id, &h.name, &h.host, &h.user, &h.default_dir].iter().any(|v| has_nul(v))
+            && !h.identity_file.as_deref().is_some_and(has_nul)
+            && ids.insert(h.id.clone())
+    });
+    s.remote_hosts.truncate(32);
 }
 
 /// Session role: lower-case `[a-z0-9-]`, at most 24 characters; anything else is dropped.
@@ -295,6 +305,9 @@ pub fn sanitize(mut state: PersistedState) -> (PersistedState, Vec<String>) {
             m.worktree = None;
         }
         m.role = m.role.as_deref().and_then(normalize_role);
+        if m.remote.as_ref().is_some_and(|r| r.host_id.trim().is_empty() || has_nul(&r.host_id) || has_nul(&r.dir)) {
+            m.remote = None;
+        }
         match m.kind {
             PaneKind::Browser => {
                 // No process behind a browser pane: never auto-start; keep only safe URLs.
@@ -505,6 +518,7 @@ mod tests {
             resume_on_restore: ResumeMode::None,
             agent_session_id: None,
             preset: None,
+            remote: None,
             worktree: None,
             created_at: None,
             last_exit_code: None,

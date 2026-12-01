@@ -125,6 +125,9 @@ pub struct SessionSpec {
     /// Catalog tool id for generic sessions (see adapters::catalog), e.g. "hermes".
     #[serde(default)]
     pub preset: Option<String>,
+    /// Run on a remote machine over SSH instead of this one (see `remote`).
+    #[serde(default)]
+    pub remote: Option<RemoteRef>,
     pub cols: u16,
     pub rows: u16,
 }
@@ -660,6 +663,13 @@ pub struct Settings {
     /// user chooses "Launch anyway". Only applies while `low_memory_warnings` is on.
     #[serde(default = "default_true")]
     pub low_memory_hold: bool,
+    /// While memory is critically low, stop the largest process an agent started (never the agent
+    /// itself, never inside a plain shell pane) so the machine does not run out of commit.
+    #[serde(default = "default_true")]
+    pub memory_auto_stop: bool,
+    /// Remote machines sessions can run on over SSH (see `remote`).
+    #[serde(default)]
+    pub remote_hosts: Vec<RemoteHost>,
 }
 
 fn default_browser_engine() -> String {
@@ -822,6 +832,8 @@ impl Default for Settings {
             spend_guards: BTreeMap::new(),
             low_memory_warnings: true,
             low_memory_hold: true,
+            memory_auto_stop: true,
+            remote_hosts: Vec::new(),
         }
     }
 }
@@ -935,6 +947,9 @@ pub struct SessionMeta {
     /// `[a-z0-9-]`, at most 24 chars (normalized by `persistence::sanitize`).
     #[serde(default)]
     pub role: Option<String>,
+    /// Runs on a remote machine over SSH (see `remote`).
+    #[serde(default)]
+    pub remote: Option<RemoteRef>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1664,4 +1679,55 @@ pub struct MemoryStatus {
     pub reserve_held: bool,
     /// Increases with every status built (events and `memory_status`): the frontend keeps the highest.
     pub seq: u64,
+    /// The largest process an agent started (only while the level is not `ok`).
+    #[serde(default)]
+    pub runaway: Option<Runaway>,
+}
+
+/// A large process inside a session's tree that is not the agent itself.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Runaway {
+    pub session_id: SessionId,
+    pub pid: u32,
+    pub name: String,
+    /// Private bytes (Windows) / resident bytes (Linux) of the process and its descendants.
+    pub bytes: u64,
+    /// Creation time from the process walk; `memory_stop_process` checks it so a reused pid is never hit.
+    pub created: u64,
+}
+
+/// `memory-stopped` payload: a runaway was stopped, by the guard (`auto`) or by the user.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunawayStopped {
+    pub runaway: Runaway,
+    pub auto: bool,
+}
+
+pub const EVT_MEMORY_STOPPED: &str = "memory-stopped";
+
+/// A machine sessions can run on over SSH. `host` is a host name, an IP or an alias from
+/// `~/.ssh/config`; the key file is optional (ssh's own defaults and agent apply).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RemoteHost {
+    pub id: String,
+    pub name: String,
+    pub host: String,
+    pub user: String,
+    pub port: Option<u16>,
+    pub identity_file: Option<String>,
+    /// Folder new sessions start in on that machine (`~` when empty).
+    pub default_dir: String,
+}
+
+/// Where a session runs when it is not on this machine.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RemoteRef {
+    /// `RemoteHost.id`.
+    pub host_id: String,
+    /// Folder on the remote machine (`RemoteHost.default_dir` when empty).
+    pub dir: String,
 }

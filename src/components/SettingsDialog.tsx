@@ -24,15 +24,17 @@ import { withSaber } from "../theme/saber";
 import { THEMES, getTheme } from "../theme/themes";
 import { HyperspaceToggle, MissionFxToggle, SaberSettings, ThemeEffects } from "./AppearanceExtras";
 import { ThemeCard } from "./ThemeCard";
+import { RemoteHostsSettings } from "./settings/RemoteHosts";
 import { BrowserSettings } from "../browser/BrowserSettings";
 import { ClaudeHooksSetting, SpendGuardSettings } from "./spend/SpendGuardSettings";
 import { readPrefs as readContextSaverPrefs, writePrefs as writeContextSaverPrefs } from "../actions/contextSaver";
 
-type Section = "appearance" | "terminal" | "agents" | "keys" | "interface" | "notifications";
+type Section = "appearance" | "terminal" | "agents" | "remote" | "keys" | "interface" | "notifications";
 const SECTIONS: { id: Section; label: MessageKey }[] = [
   { id: "appearance", label: "settings.section.appearance" },
   { id: "terminal", label: "settings.section.terminal" },
   { id: "agents", label: "settings.section.agents" },
+  { id: "remote", label: "settings.section.remote" },
   { id: "keys", label: "settings.section.keys" },
   { id: "interface", label: "settings.section.interface" },
   { id: "notifications", label: "settings.section.notifications" },
@@ -61,6 +63,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {section === "appearance" && <AppearanceSection />}
           {section === "terminal" && <TerminalSection />}
           {section === "agents" && <AgentsSection />}
+          {section === "remote" && <RemoteHostsSettings />}
           {section === "keys" && <KeysSection />}
           {section === "interface" && <InterfaceSection />}
           {section === "notifications" && <NotificationSettings />}
@@ -429,6 +432,7 @@ function InterfaceSection() {
   const [diag, setDiag] = useSetting("statusBarDiagnostics");
   const [memWarn, setMemWarn] = useSetting("lowMemoryWarnings");
   const [memHold, setMemHold] = useSetting("lowMemoryHold");
+  const [memStop, setMemStop] = useSetting("memoryAutoStop");
   const [collapsed, setCollapsed] = useSetting("sidebarCollapsed");
   const [inspector, setInspector] = useSetting("inspectorOpen");
   const flightLog = useFlightLog((s) => s.data.enabled);
@@ -446,6 +450,12 @@ function InterfaceSection() {
             onChange={setMemHold}
             label={t("settings.interface.lowMemoryHold")}
             hint={t("settings.interface.lowMemoryHoldHint")}
+          />
+          <Toggle
+            checked={memStop !== false}
+            onChange={setMemStop}
+            label={t("settings.interface.memoryAutoStop")}
+            hint={t("settings.interface.memoryAutoStopHint")}
           />
         </>
       )}

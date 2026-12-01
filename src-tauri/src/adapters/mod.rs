@@ -204,6 +204,10 @@ pub fn display_command(program: &Path, args: &[String]) -> String {
 
 /// Resolve executable, arguments, environment and cwd for a session.
 pub fn resolve_launch(spec: &SessionSpec, profiles: &ProfileStore, settings: &Settings) -> AppResult<LaunchPlan> {
+    // On another machine: ssh in the PTY, the agent on the server (accounts and hooks stay local).
+    if let Some(remote) = spec.remote.as_ref().filter(|r| !r.host_id.trim().is_empty()) {
+        return crate::remote::resolve(spec, remote, settings);
+    }
     let cwd = validate_spec(spec)?;
     let adapter = adapter_for(spec.agent);
     let has_command = !spec.command.as_deref().map(str::trim).unwrap_or("").is_empty();

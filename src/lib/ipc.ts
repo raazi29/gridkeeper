@@ -68,7 +68,7 @@ import type { AgentBrowserActivity, AgentBrowserInput, AgentBrowserState } from 
 import { EVT_AGENT_BROWSER_ACTIVITY, EVT_AGENT_BROWSER_STATE } from "./types";
 // Low-memory guard
 import type { MemoryStatus } from "./types";
-import { EVT_MEMORY_STATUS } from "./types";
+import { EVT_MEMORY_STATUS, EVT_MEMORY_STOPPED, type RemoteCheck, type RemoteHost, type Runaway, type RunawayStopped } from "./types";
 
 export interface AppInfo {
   version: string;
@@ -236,6 +236,12 @@ export const ipc = {
   // Low-memory guard: fresh reading with the guard's level, for the initial read only (every update then
   // arrives via onMemoryStatus). The program list is only filled while the level is not "ok".
   memoryStatus: () => invoke<MemoryStatus>("memory_status"),
+  /** Stop a runaway named in a status (checked against a fresh process walk; never the agent itself). */
+  memoryStopProcess: (r: Runaway) => invoke<Runaway>("memory_stop_process", { sessionId: r.sessionId, pid: r.pid, created: r.created }),
+  // Remote hosts (remote.rs): batch-mode ssh, no prompts.
+  remoteCheck: (host: RemoteHost) => invoke<RemoteCheck>("remote_check", { host }),
+  /** End a remote session's tmux session on the server (best effort). */
+  remoteStop: (hostId: string, sessionId: string) => invoke<void>("remote_stop", { hostId, sessionId }),
   // Brain: long-term project memory in <projectDir>/.gridkeeper/brain/ (notes/, inbox/, generated INDEX.md).
   // Agents' direct edits arrive as EVT_MISSION_CHANGED with file "brain" while a mission watch is held.
   /** Every note and suggestion; missing folder = exists false. Also refreshes a stale INDEX.md. */
@@ -353,4 +359,8 @@ export function onAgentBrowserActivity(cb: (a: AgentBrowserActivity) => void): P
 
 export function onMemoryStatus(cb: (s: MemoryStatus) => void): Promise<UnlistenFn> {
   return listen<MemoryStatus>(EVT_MEMORY_STATUS, (e) => cb(e.payload));
+}
+
+export function onMemoryStopped(cb: (s: RunawayStopped) => void): Promise<UnlistenFn> {
+  return listen<RunawayStopped>(EVT_MEMORY_STOPPED, (e) => cb(e.payload));
 }

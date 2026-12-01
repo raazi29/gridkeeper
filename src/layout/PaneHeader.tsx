@@ -270,6 +270,14 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
     }),
   );
 
+  // Remote sessions: the server's name (Settings › Remote machines), the host id if it was removed.
+  const remoteHost = useApp((s) => {
+    const r = meta?.remote;
+    if (!r) return null;
+    const h = s.persisted.settings.remoteHosts?.find((x) => x.id === r.hostId);
+    return h ? h.name || h.host : r.hostId;
+  });
+
   if (!meta) return <div className="pane-header" />;
   const isBrowser = meta.kind === "browser";
 
@@ -411,6 +419,11 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
           >
             {profile && <span className="pane-chip-dot" style={{ background: profile.color }} />}
             <span className="pane-chip-text">{profile?.name ?? t("pane.accountDefault")}</span>
+          </span>
+        )}
+        {remoteHost && (
+          <span className="pane-chip pane-chip--remote" title={t("pane.remoteTitle", { host: remoteHost, dir: meta.cwd })}>
+            <span className="pane-chip-text">{remoteHost}</span>
           </span>
         )}
         {branch && (

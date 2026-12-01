@@ -491,3 +491,42 @@ These are short architecture decision records (ADRs). Each one gives the context
 - With growable page files the levels follow the limit Windows can reach, not the current one. The estimate assumes Windows can extend the file into the free disk space; a page-file change only applies after a restart, so a changed but not yet active setting is counted early (for at most until the next restart).
 - Thresholds are fixed in code; on machines with a very large limit the 5 % rule warns early in absolute terms (10 GB of 200 GB).
 - Not verified under real exhaustion: the level machine, the reserve calls, the process walk and the frontend queue are tested, but whether the banner comes early enough against real RADAR events and whether 64 MiB keeps the host alive needs observation on an affected machine.
+
+## ADR-025: Runaway processes: stop the largest process an agent started at critical memory
+
+**Context.** The low-memory guard (ADR-024) warned and held launches, but the machine still ran out of commit: 52 low-virtual-memory events (Resource-Exhaustion-Detector 2004) in the week to 1 December 2026, the level reaching 324 MiB free, WebView2 exits with 0x80000003 and one `gridkeeper.exe` abort with 0xC0000409 (26 November) that ended every agent [M]. The guard's own log named the cause: processes inside the agents' trees, not the agents. Examples: `python.exe ×22 14 913 MiB` with Gridkeeper's sessions at 15 371 MiB, and `node.exe ×31 15 493 MiB` [M]. These are the test runs, builds and scripts the agents start. A warning does not stop a tree that keeps growing.
+
+**Decision.** `memguard.rs`, `actions/runaway.ts`, `MemoryGuard.tsx`:
+- **Finding.** While the level is not `ok`, the status also names one runaway (pure `find_runaway`, unit-tested): the process inside a live session's tree whose own subtree holds the most memory, at least 1 GiB. The session's root (the agent or the shell) is never a candidate, and neither are agent executables (`claude`, `codex` and the like) or console hosts. Subtrees do not descend into an agent executable. An outer process (npm, a Bash tool call) includes its children, so stopping it ends the whole run.
+- **Stopping.** `memory_stop_process` checks the pid against a fresh walk: still in that session's tree, not the root, not an agent, and the same creation time. It then terminates the process and its subtree.
+- **By the user.** The banner names the runaway and offers *Stop it*, behind a confirmation.
+- **Automatically.** At `critical`, with *Stop runaway processes when memory is almost full* on (Settings › Interface, default on), the guard stops it itself. It does this at most once per 20 s, and never in a plain shell pane, where the user started the process by hand. A `memory-stopped` event shows a toast naming the process, its size and the pane.
+
+**Alternatives.**
+- **Warnings only** (ADR-024). Measured not to be enough: the level kept reaching critical, and the host aborted once.
+- **Stopping the agent.** Ends the conversation. Stopping the agent's child loses one command, which the agent sees fail and can retry or report.
+- **Suspending instead of terminating.** A suspended process keeps its commit, so nothing is freed.
+- **Job Object memory limits per session.** A fixed cap the user did not choose. It fails allocations in the agent itself, not just in the runaway.
+
+**Consequences.** One command run is lost in exchange for keeping every agent alive. The default is on because the alternative, at that point, is the host aborting. The rule is size-based: a legitimately large build at critical memory is stopped too. The toast says so, and the setting turns it off. Processes outside Gridkeeper's sessions (a browser, an IDE) are only listed, never stopped.
+
+## ADR-026: Sessions on another machine: SSH + tmux, and Claude cloud tasks
+
+**Context.** One laptop with 16 GB of RAM cannot run the number of agents the user wants: see ADR-024 and ADR-025. The user asked to run sessions on an Oracle Cloud VPS (an Always Free Arm VM) and to hand some work to Claude's own cloud.
+
+**Decision.**
+- **Remote machines** (`remote.rs`, `components/settings/RemoteHosts.tsx`). Settings › Remote machines lists hosts: host, user, port, optional key file, default folder. A session can carry `remote: { hostId, dir }`. `resolve_launch` then returns an `ssh -t` plan, using this machine's OpenSSH, with keep-alives and a connect timeout. The remote command is `exec bash -lc '<script>'`. The script changes to the folder, exports the environment and runs `tmux new-session -A -s gk-<id> '<agent>'`: it attaches when that session still runs and starts the agent otherwise. tmux's status line is hidden and its mouse mode is on, so the wheel scrolls. Without tmux the agent runs directly.
+  - Claude pins `--session-id` and resumes it with `--resume <id>` when the transcript exists on the server, which is checked there.
+  - Custom commands are shell text for the user's own server.
+  - Every value is POSIX single-quoted, and hosts and users that ssh would read as options are rejected.
+- **Lifecycle.** Stop and Close also end the tmux session on the server (`remote_stop`, batch-mode ssh). *Disconnect* only closes the connection, and Start re-attaches. A crash, a restart or a dropped connection leaves the agent running. Remote launches skip the low-memory hold, since they cost one small ssh process.
+- **Test.** `remote_check` connects in batch mode, with no prompts, and reports the system, free memory and whether tmux, claude, codex and git are installed. A first connection that needs a host-key answer happens in the pane, where ssh can ask.
+- **Oracle guide.** The steps and a setup script (tmux, git, the Claude Code installer, then `claude` to sign in) are shown in Settings. Oracle halved its Always Free Arm allowance in 2026, and reports disagree on the exact limits, so the guide points at Oracle's current page instead of naming numbers.
+- **Claude cloud** (New session › Run on › Claude cloud). A short pane runs `claude --cloud "<task>"` in the repository folder. The CLI creates a session on Anthropic's machines and returns. The pane is never auto-started or retried on restore. Self-hosted cloud environments (`--environment ccpool_…`) need a Team or Enterprise plan and are not offered.
+
+**Alternatives.**
+- **A Gridkeeper agent on the server** (a daemon speaking our PTY protocol). It would keep meters and hooks working, but it is a second program to install, update and secure. ssh and tmux are already on every Linux server.
+- **Mosh.** Not available on Windows without extra software.
+- **Claude Remote Control.** It shows a local session elsewhere, and the session still runs on this machine.
+
+**Consequences.** The memory leaves the laptop, and remote agents survive crashes and sleep. Accounts, the cost meter, Claude hooks, git status and the changes view read this machine's files, so they do not apply to remote panes; Settings says so. tmux's mouse mode means text selection needs Shift in those panes. Not verified against a real server in this change: script generation, quoting (also run through bash), argument building and check parsing are tested.

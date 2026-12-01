@@ -19,7 +19,7 @@ import { isBrowserMeta } from "../../lib/browserPanes";
 import { isBrowserCapable, openAgentBrowser, sessionRow, setBrowserEnabled, useAgentBrowser } from "../agentBrowser/store";
 import { usePorts } from "../../store/ports";
 import { toggleSessionMute } from "../../actions/notifyPrefs";
-import { clearSession, copyOutput, hideView, restartSession, showView, startSession, stopSession } from "../../actions/sessions";
+import { clearSession, copyOutput, disconnectSession, hideView, restartSession, showView, startSession, stopSession } from "../../actions/sessions";
 import { BUILTIN_ROLES, isBuiltinRole, roleInfo } from "../../lib/roles";
 import type { AgentKind, ResumeMode, SessionId } from "../../lib/types";
 import { findGroupOf, isLive, useApp } from "../../store/appStore";
@@ -65,6 +65,8 @@ export interface SessionMenuState {
   resume: ResumeMode;
   /** Claude Code / Codex: the agent browser opt-in (undefined for other agents). */
   agentBrowser?: { enabled: boolean; launched: boolean };
+  /** Runs on a remote machine over SSH. */
+  remote?: boolean;
 }
 
 export function sessionMenuState(id: SessionId): SessionMenuState {
@@ -74,6 +76,7 @@ export function sessionMenuState(id: SessionId): SessionMenuState {
   const rt = s.runtime[id];
   return {
     exists: !!meta,
+    remote: !!meta?.remote,
     isBrowser: isBrowserMeta(meta),
     ports: (usePorts.getState().bySession[id] ?? []).map((p) => p.port),
     name: meta?.name ?? t("command.sessionFallbackName"),
@@ -266,6 +269,8 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
       { label: conv ? t("menu.session.restartResume") : t("common.restart"), hint: keyHint("R"), onSelect: () => void confirmRestart(id, st.name, { mode: "continue" }, true) },
       ...(conv ? [{ label: t("menu.session.restartFresh"), onSelect: () => void confirmRestart(id, st.name, { mode: "none" }, true) } as MenuAction] : []),
       { label: t("common.stop"), hint: keyHint("S"), onSelect: () => void (offscreen(surface) ? confirmStop(id, st.name) : stopSession(id, false)) },
+      // Remote: the agent runs in tmux on the server; Disconnect leaves it working there (Start reattaches).
+      ...(st.remote ? [{ label: t("menu.session.disconnect"), onSelect: () => void disconnectSession(id) } as MenuAction] : []),
       { label: t("menu.session.forceStop"), danger: true, onSelect: () => void confirmForceStop(id) },
     );
   } else {

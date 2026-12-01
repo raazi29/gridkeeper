@@ -483,6 +483,7 @@ fn claude_spec(fx: &AdapterFx, id: &str, args: Vec<String>) -> crate::types::Ses
         resume: crate::types::ResumeMode::None,
         agent_session_id: Some("0f8fad5b-d9cb-469f-a165-70867728950e".into()),
         preset: None,
+        remote: None,
         cols: 80,
         rows: 24,
     }

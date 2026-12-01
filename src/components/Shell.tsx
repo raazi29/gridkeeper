@@ -38,6 +38,7 @@ import { installPortsWatch } from "../store/ports";
 import { installMeterWatch } from "../store/meter";
 import { installContextSaver } from "../actions/contextSaver";
 import { installNarrowPaneHint } from "../actions/narrowPanes";
+import { installRunawayNotices } from "../actions/runaway";
 import { useT } from "../i18n";
 import { SpendGuardLayer } from "./spend/SpendGuardLayer";
 import { AgentBrowserLayer } from "./agentBrowser/AgentBrowserLayer";
@@ -59,6 +60,7 @@ export function Shell() {
     const offMeter = installMeterWatch();
     const offContextSaver = installContextSaver();
     const offNarrow = installNarrowPaneHint();
+    const offRunaway = installRunawayNotices();
     const onNewSession = (e: Event) => {
       const detail = (e as CustomEvent<{ groupId?: string } | undefined>).detail;
       const groupId = detail?.groupId ?? selectActiveGroup(useApp.getState())?.id;
@@ -74,6 +76,7 @@ export function Shell() {
       offMeter();
       offContextSaver();
       offNarrow();
+      offRunaway();
       window.removeEventListener("gridkeeper:new-session", onNewSession);
     };
   }, []);

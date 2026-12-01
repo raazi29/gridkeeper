@@ -102,6 +102,13 @@ describe("buildSessionMenu — states and surfaces", () => {
     expect(find(items, "Close")?.danger).toBe(true); // no "…": nothing running to stop
   });
 
+  it("a remote session can disconnect and leave the agent running on the server", () => {
+    const remote = labels(buildSessionMenu("s1", { surface: "header" }, state({ remote: true })));
+    expect(remote.indexOf("Disconnect (keep running on the server)")).toBe(remote.indexOf("Stop") + 1);
+    expect(labels(buildSessionMenu("s1", { surface: "header" }, state()))).not.toContain("Disconnect (keep running on the server)");
+    expect(labels(buildSessionMenu("s1", { surface: "header" }, state({ remote: true, live: false })))).not.toContain("Disconnect (keep running on the server)");
+  });
+
   it("a shell has a single Restart (no resume / fresh distinction)", () => {
     const items = buildSessionMenu("s1", { surface: "header" }, state({ agent: "powershell" }));
     expect(labels(items)).toContain("Restart");

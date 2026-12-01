@@ -57,6 +57,7 @@ pub mod procs;
 pub mod profiles;
 pub mod pty;
 pub mod redact;
+pub mod remote;
 pub mod replay;
 pub mod sandbox;
 pub mod selftest;
@@ -240,6 +241,9 @@ pub fn run() {
             commands::replay::replay_save_file,
             commands::meter::meter_snapshot,
             memguard::memory_status,
+            memguard::memory_stop_process,
+            remote::remote_check,
+            remote::remote_stop,
             phone::phone_alerts_get,
             phone::phone_alerts_set,
             phone::phone_alerts_new_topic,

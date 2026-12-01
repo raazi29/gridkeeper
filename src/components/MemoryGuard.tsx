@@ -2,6 +2,7 @@
 // the status-bar chip while memory is not ok, and the per-pane hint for a held launch.
 
 import { memo } from "react";
+import { paneNameOf, stopRunaway } from "../actions/runaway";
 import { useT } from "../i18n";
 import { isWindows } from "../lib/platform";
 import type { SessionId } from "../lib/types";
@@ -44,6 +45,11 @@ export function MemoryBanner() {
             ))}
           </div>
         )}
+        {status.runaway && (
+          <div className="mem-banner-top">
+            <span>{t("runaway.bannerLine", { name: status.runaway.name, size: formatMb(status.runaway.bytes), pane: paneNameOf(status.runaway.sessionId) })}</span>
+          </div>
+        )}
         {status.agentsBytes !== null && status.appBytes !== null && (
           <div className="mem-banner-meta">{t("memguard.share", { agents: formatMb(status.agentsBytes), app: formatMb(status.appBytes) })}</div>
         )}
@@ -52,6 +58,11 @@ export function MemoryBanner() {
           <div className="mem-banner-title">{held.length > 0 ? t("memguard.heldCount", { count: held.length }) : t("memguard.holdActive")}</div>
         )}
       </div>
+      {status.runaway && (
+        <Button size="sm" variant="danger" onClick={() => status.runaway && void stopRunaway(status.runaway)}>
+          {t("runaway.stop")}
+        </Button>
+      )}
       {held.length > 0 && (
         <Button size="sm" onClick={() => releaseHeld()}>
           {t("memguard.launchAnyway")}

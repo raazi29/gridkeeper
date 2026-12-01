@@ -2,7 +2,7 @@
 
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { errorMessage, ipc } from "../lib/ipc";
-import type { AgentKind, ResumeMode, SessionId, SessionInfo, SessionMeta, SessionSpec, WorktreeRef } from "../lib/types";
+import type { AgentKind, RemoteRef, ResumeMode, SessionId, SessionInfo, SessionMeta, SessionSpec, WorktreeRef } from "../lib/types";
 import { isLive, shouldApplyStartResult, uid, useApp } from "../store/appStore";
 import { clearTerminal, getTerminalSize, writeLocalNotice } from "../terminal/registry";
 import { autoStartable, isBrowserMeta } from "../lib/browserPanes";
@@ -50,6 +50,8 @@ export interface NewSessionOptions {
   resumeOnRestore?: ResumeMode;
   /** Never auto-retry this session after an early failure (e.g. a cancelled sign-in). */
   noAutoRetry?: boolean;
+  /** Run on a remote machine over SSH (`cwd` is then the folder there). */
+  remote?: RemoteRef | null;
 }
 
 export function newSession(o: NewSessionOptions): SessionId {
@@ -73,6 +75,7 @@ export function newSession(o: NewSessionOptions): SessionId {
     createdAt: new Date().toISOString(),
     lastExitCode: null,
     role: o.role ?? null,
+    remote: o.remote ?? null,
   };
   if (o.noAutoRetry) noAutoRetry.add(meta.id);
   s.addSessionMeta(o.groupId, meta);
@@ -146,7 +149,8 @@ export async function startSession(
   if (!opts.keepRetryBudget) retried.delete(id);
   // Memory critically low: wait until it recovers or "Launch anyway" (store/memguard.ts, ADR-024). Restarts
   // skip it: their process was just stopped, holding them would only turn a restart into a stop.
-  if (!opts.bypassMemoryHold) {
+  // A remote session costs this machine one small ssh process: never held.
+  if (!opts.bypassMemoryHold && !meta0.remote) {
     await launchGate(id, meta0.name);
     // Released by a close, or a second start of the same pane won the race: no stagger slot needed.
     if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
@@ -191,6 +195,7 @@ export async function startSession(
     resume: effectiveResume,
     agentSessionId,
     preset: meta.preset ?? null,
+    remote: meta.remote ?? null,
     cols: size.cols,
     rows: size.rows,
   };
@@ -223,14 +228,25 @@ export async function startSession(
   }
 }
 
-export async function stopSession(id: SessionId, force = false) {
-  if (isBrowserMeta(useApp.getState().persisted.sessions.find((m) => m.id === id))) return;
+/**
+ * Stop a session. A remote session's agent runs in tmux on the server, so stopping also ends it there
+ * unless `keepRemote` (Disconnect): then only the connection closes and the agent keeps working.
+ */
+export async function stopSession(id: SessionId, force = false, opts: { keepRemote?: boolean } = {}) {
+  const meta = useApp.getState().persisted.sessions.find((m) => m.id === id);
+  if (isBrowserMeta(meta)) return;
   userStopped.add(id);
   try {
     await ipc.sessionStop(id, force);
   } catch (e) {
     notify("error", errorMessage(e));
   }
+  if (meta?.remote && !opts.keepRemote) void ipc.remoteStop(meta.remote.hostId, id).catch(() => {});
+}
+
+/** Remote sessions: close the connection, leave the agent running on the server (reconnect with Start). */
+export function disconnectSession(id: SessionId) {
+  return stopSession(id, false, { keepRemote: true });
 }
 
 /** Wait until the session is no longer live (or timeout). */
@@ -275,7 +291,10 @@ export async function closeSession(id: SessionId) {
   }
   // The pane goes away at once; the process is stopped in the background (runtime events still arrive, so
   // waitForExit works without the meta) and the host entry is removed once it has exited.
+  const remote = useApp.getState().persisted.sessions.find((m) => m.id === id)?.remote ?? null;
   useApp.getState().removeSessionMeta(id);
+  // A remote agent outlives its connection (tmux): closing the pane ends it on the server too.
+  if (remote) void ipc.remoteStop(remote.hostId, id).catch(() => {});
   // A launch held for memory ends here (the released startSession finds no meta and starts nothing).
   releaseHeld([id]);
   if (isLive(useApp.getState().runtime[id])) {

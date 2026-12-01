@@ -679,3 +679,9 @@
   color: var(--err-fg);
   background: var(--err-soft);
 }
+
+/* Remote session (src-tauri/src/remote.rs): which server the agent runs on. Never hidden by the header queries. */
+.pane-chip--remote {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
