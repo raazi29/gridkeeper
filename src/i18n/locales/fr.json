@@ -3161,5 +3161,9 @@
   "background.chip": "arrière-plan",
   "background.chipTitle": "Tourne dans le service d’arrière-plan de Claude Code : il continue quand Gridkeeper se ferme. Arrêter le termine ; Déconnecter le laisse travailler.",
   "background.stopFailed": "Impossible d’arrêter l’agent d’arrière-plan de « {name} » : {error}",
-  "menu.session.disconnectBackground": "Déconnecter (continuer en arrière-plan)"
+  "menu.session.disconnectBackground": "Déconnecter (continuer en arrière-plan)",
+  "remote.testRunsOn": "Exécuter les tests sur",
+  "remote.testRunsOnHint": "Les exécutions de tests et celles du contrôle de fusion tournent sur cette machine : les builds et les suites de tests n’utilisent pas la mémoire de ce PC. Le serveur teste le commit tel qu’il est sur origin : poussez d’abord ; les modifications non commitées ne sont pas incluses. Il lui faut git, les outils du projet et l’accès au dépôt.",
+  "remote.testRunsHere": "Cet ordinateur",
+  "testrun.log.onHost": "sur {host}"
 }

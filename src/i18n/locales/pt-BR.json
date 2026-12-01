@@ -3161,5 +3161,9 @@
   "background.chip": "segundo plano",
   "background.chipTitle": "Roda no serviço em segundo plano do Claude Code: continua trabalhando quando o Gridkeeper fecha. Parar o encerra; Desconectar o deixa trabalhando.",
   "background.stopFailed": "Não foi possível parar o agente em segundo plano de “{name}”: {error}",
-  "menu.session.disconnectBackground": "Desconectar (continuar em segundo plano)"
+  "menu.session.disconnectBackground": "Desconectar (continuar em segundo plano)",
+  "remote.testRunsOn": "Executar os testes em",
+  "remote.testRunsOnHint": "As execuções de testes e as da verificação de merge rodam nessa máquina, então builds e suítes de testes não usam a memória deste PC. O servidor testa o commit como está no origin: faça push antes; alterações não commitadas não entram. Ele precisa de git, das ferramentas do projeto e de acesso ao repositório.",
+  "remote.testRunsHere": "Este computador",
+  "testrun.log.onHost": "em {host}"
 }

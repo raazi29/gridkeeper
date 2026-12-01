@@ -3161,5 +3161,9 @@
   "background.chip": "Hintergrund",
   "background.chipTitle": "Läuft im Hintergrunddienst von Claude Code: arbeitet weiter, wenn Gridkeeper geschlossen wird. Stoppen beendet ihn; Trennen lässt ihn weiterarbeiten.",
   "background.stopFailed": "Der Hintergrundagent von „{name}“ konnte nicht gestoppt werden: {error}",
-  "menu.session.disconnectBackground": "Trennen (im Hintergrund weiterlaufen lassen)"
+  "menu.session.disconnectBackground": "Trennen (im Hintergrund weiterlaufen lassen)",
+  "remote.testRunsOn": "Testläufe ausführen auf",
+  "remote.testRunsOnHint": "Testläufe und die Läufe der Merge-Prüfung laufen auf diesem Rechner, damit Builds und Testsuiten nicht den Speicher dieses PCs belegen. Der Server testet den Commit, wie er auf origin liegt: zuerst pushen; nicht committete Änderungen sind nicht enthalten. Er braucht git, die Werkzeuge des Projekts und Zugriff auf das Repository.",
+  "remote.testRunsHere": "Dieser Computer",
+  "testrun.log.onHost": "auf {host}"
 }

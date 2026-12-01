@@ -34,6 +34,7 @@
 
 pub mod account_switch;
 pub mod claude_bg;
+pub mod remote_tests;
 pub mod accounts;
 pub mod agent_browser;
 pub mod adapters;

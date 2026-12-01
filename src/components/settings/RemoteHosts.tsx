@@ -6,11 +6,11 @@
 import { useState } from "react";
 import { useT } from "../../i18n";
 import { errorMessage, ipc } from "../../lib/ipc";
-import type { RemoteCheck, RemoteHost } from "../../lib/types";
+import { DEFAULT_TEST_RUN_SETTINGS, type RemoteCheck, type RemoteHost } from "../../lib/types";
 import { useApp } from "../../store/appStore";
 import { confirmDialog } from "../../store/uiStore";
 import { Button } from "../ui/Button";
-import { Field, Input } from "../ui/Field";
+import { Field, Input, Select } from "../ui/Field";
 import { copyText } from "../util/pick";
 import "../../styles/remote.css";
 
@@ -218,7 +218,31 @@ export function RemoteHostsSettings() {
           <div className="muted">{t("remote.oracleLimits")}</div>
         </div>
       )}
+      {hosts.length > 0 && <TestRunsOn hosts={hosts} />}
       <div className="muted">{t("remote.localOnly")}</div>
     </div>
+  );
+}
+
+/** Where test runs (and the merge gate's runs) execute: here, or on a remote machine (src-tauri/src/remote_tests.rs). */
+function TestRunsOn({ hosts }: { hosts: RemoteHost[] }) {
+  const t = useT();
+  const testRuns = useApp((s) => s.persisted.settings.testRuns ?? DEFAULT_TEST_RUN_SETTINGS);
+  const value = hosts.some((h) => h.id === testRuns.remoteHostId) ? testRuns.remoteHostId! : "";
+  return (
+    <Field label={t("remote.testRunsOn")} htmlFor="st-remote-tests" hint={t("remote.testRunsOnHint")}>
+      <Select
+        id="st-remote-tests"
+        value={value}
+        onChange={(e) => useApp.getState().updateSettings({ testRuns: { ...testRuns, remoteHostId: e.currentTarget.value || null } })}
+      >
+        <option value="">{t("remote.testRunsHere")}</option>
+        {hosts.map((h) => (
+          <option key={h.id} value={h.id}>
+            {h.name || h.host}
+          </option>
+        ))}
+      </Select>
+    </Field>
   );
 }

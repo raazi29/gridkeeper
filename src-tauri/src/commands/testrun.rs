@@ -35,9 +35,12 @@ pub async fn test_detect(path: String) -> Result<TestDetection, AppError> {
 /// active run gets that run back.
 #[tauri::command]
 pub async fn test_run_start(app: AppHandle, ctx: State<'_, AppCtx>, spec: TestRunSpec) -> Result<TestRunInfo, AppError> {
-    let settings = ctx.store.settings().test_runs;
+    let all = ctx.store.settings();
+    // Settings › Remote machines › "Run test runs on" (see crate::remote_tests).
+    let remote = all.test_runs.remote_host_id.as_deref().and_then(|id| all.remote_hosts.iter().find(|h| h.id == id)).cloned();
+    let settings = all.test_runs.clone();
     let m = manager(&app);
-    tauri::async_runtime::spawn_blocking(move || m.start(spec, &settings)).await.map_err(join_err)?
+    tauri::async_runtime::spawn_blocking(move || m.start_on(spec, &settings, remote)).await.map_err(join_err)?
 }
 
 /// Cancel a queued or running run (ends its whole process tree). False when it already finished.

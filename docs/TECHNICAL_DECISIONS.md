@@ -566,3 +566,19 @@ These are short architecture decision records (ADRs). Each one gives the context
 - **Detaching the PTY child from the job object.** The agent would survive, but nothing could reattach to its console.
 
 **Consequences.** A Claude agent's work survives a Gridkeeper crash, freeze or restart. The limits: the memory guard's runaway search and per-pane memory share only see processes under a pane, so a background agent's tools are not attributed to it and cannot be auto-stopped; `--bg` needs a folder Claude Code already trusts; the cost meter, the heavy-command gate, the agent browser and the pane's extra environment variables are not applied to the background session; the attach view is Claude Code's own (← opens its list of all background sessions). Not verified in the live app: output parsing is unit-tested, and the start, stop and remove commands were tried by hand with Claude Code 2.1.333.
+
+## ADR-029: Test runs on a remote machine
+
+**Context.** The heaviest work in an agent workflow is usually the test suite or a build, not the agents themselves. On a 16 GB laptop, a few of them at once exhaust commit memory (ADR-024, ADR-025), and the heavy-command gate can only make them wait. Remote machines (ADR-026) are already configured for sessions.
+
+**Decision.** `src-tauri/src/remote_tests.rs`. Settings › Remote machines › "Run test runs on" picks a host. Test runs, including the ones the merge gate asks for, then run there:
+- **What is tested.** The folder's HEAD commit, which must already be on `origin`. This is checked here with `git branch -r --contains` before connecting, and "push it first" is reported otherwise. Uncommitted changes are not included, and the run's log says so. The evidence fields stay this machine's (repository root, HEAD, uncommitted count), so the merge gate's rule (a green run on exactly this commit, in a clean folder) is unchanged.
+- **On the server.** One bare clone per repository URL and one worktree per local folder, under `~/.cache/gridkeeper/test-runs/`. The worktree is checked out at the commit and cleaned with `git clean -fd`, never `-x`, so installed dependencies (ignored folders) survive between runs. The command runs with `CI=true` in the same folder relative to the repository root.
+- **Ending a run.** It runs over `ssh -tt`, so cancelling or the local time limit, which end ssh, also hang up the remote shell. `timeout --kill-after=10` on the server is the backstop.
+- **Results.** ssh's 255, "commit not on origin" (97) and "setup failed" (98) are errors, never failed tests. `timeout`'s 124 is a timeout.
+
+**Alternatives.**
+- **Copying the working folder** (rsync, a git bundle). It would include uncommitted changes, but it needs rsync on Windows or large uploads, and the merge gate only trusts committed states anyway.
+- **Reusing the remote session's folder.** It would disturb an agent working there.
+
+**Consequences.** Builds and test suites stop competing with agents for this machine's memory. Runs need a pushed commit, and the server needs git, the project's tools and access to the repository (a deploy key for a private one). The first run in a folder installs nothing on its own: a command like `npm ci && npm test` does. The server script was run in bash against a local origin: clone, worktree reuse, cleaning, the relative folder, `CI`, exit codes and the missing-commit path. It was not run against a real server over ssh.

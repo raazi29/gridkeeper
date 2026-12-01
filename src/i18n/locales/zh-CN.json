@@ -3161,5 +3161,9 @@
   "background.chip": "后台",
   "background.chipTitle": "在 Claude Code 后台服务中运行：关闭 Gridkeeper 后仍继续工作。“停止”会结束它；“断开连接”让它继续工作。",
   "background.stopFailed": "无法停止“{name}”的后台代理：{error}",
-  "menu.session.disconnectBackground": "断开连接（在后台继续运行）"
+  "menu.session.disconnectBackground": "断开连接（在后台继续运行）",
+  "remote.testRunsOn": "测试运行位置",
+  "remote.testRunsOnHint": "测试运行和合并检查的运行会在那台机器上执行，构建和测试套件不会占用这台电脑的内存。服务器测试的是已推送到 origin 的提交：请先推送；未提交的更改不包含在内。服务器需要 git、项目所需的工具以及仓库访问权限。",
+  "remote.testRunsHere": "这台电脑",
+  "testrun.log.onHost": "在 {host} 上"
 }

@@ -119,6 +119,7 @@ function LogView({ run }: { run: TestRunInfo }) {
         </div>
         <div className="tr-head-row tr-dim mono" title={run.cwd}>
           <span className="tr-ellipsis">{run.cwd}</span>
+          {run.remoteHost && <span>· {t("testrun.log.onHost", { host: run.remoteHost })}</span>}
           {run.headSha && <span>· {run.headSha.slice(0, 10)}</span>}
           {run.uncommitted ? <span>· {t("testrun.log.uncommitted", { count: run.uncommitted })}</span> : null}
           <span>· {t("testrun.log.limit", { duration: formatDuration(run.timeoutSec * 1000) })}</span>

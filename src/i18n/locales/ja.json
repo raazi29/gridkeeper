@@ -3161,5 +3161,9 @@
   "background.chip": "バックグラウンド",
   "background.chipTitle": "Claude Code のバックグラウンドサービスで動作中：Gridkeeper を閉じても作業を続けます。「停止」で終了し、「切断」では動作を続けます。",
   "background.stopFailed": "「{name}」のバックグラウンドエージェントを停止できませんでした: {error}",
-  "menu.session.disconnectBackground": "切断（バックグラウンドで実行を続ける）"
+  "menu.session.disconnectBackground": "切断（バックグラウンドで実行を続ける）",
+  "remote.testRunsOn": "テスト実行の場所",
+  "remote.testRunsOnHint": "テスト実行とマージ確認の実行はそのマシンで動くため、ビルドやテストスイートがこの PC のメモリーを使いません。サーバーは origin にプッシュ済みのコミットをテストします。先にプッシュしてください。コミットしていない変更は含まれません。サーバーには git、プロジェクトのツール、リポジトリへのアクセスが必要です。",
+  "remote.testRunsHere": "このコンピューター",
+  "testrun.log.onHost": "{host} で実行"
 }

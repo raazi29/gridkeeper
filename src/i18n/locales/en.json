@@ -3161,5 +3161,9 @@
   "background.chip": "background",
   "background.chipTitle": "Runs under Claude Code's background service: it keeps working when Gridkeeper closes. Stop ends it; Disconnect leaves it working.",
   "background.stopFailed": "Could not stop the background agent of “{name}”: {error}",
-  "menu.session.disconnectBackground": "Disconnect (keep running in the background)"
+  "menu.session.disconnectBackground": "Disconnect (keep running in the background)",
+  "remote.testRunsOn": "Run test runs on",
+  "remote.testRunsOnHint": "Test runs and the merge gate's runs execute on that machine, so builds and test suites don't use this PC's memory. The server tests the commit as pushed to origin: push first; uncommitted changes are not included. It needs git and the project's tools, and access to the repository.",
+  "remote.testRunsHere": "This computer",
+  "testrun.log.onHost": "on {host}"
 }

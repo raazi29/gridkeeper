@@ -1099,6 +1099,8 @@ export interface TestRunSettings {
   maxConcurrent: number;
   /** Default time limit per run, minutes. 1..240, default 15. */
   timeoutMin: number;
+  /** Run test runs on this remote machine (RemoteHost.id) instead of here (src-tauri/src/remote_tests.rs). */
+  remoteHostId?: string | null;
 }
 
 export const DEFAULT_TEST_RUN_SETTINGS: TestRunSettings = { maxConcurrent: 2, timeoutMin: 15 };
@@ -1162,6 +1164,8 @@ export interface TestRunInfo {
   headSha: string | null;
   /** Uncommitted / untracked files at start (and end); null = not a repository. */
   uncommitted: number | null;
+  /** Ran on this remote machine (its name), testing headSha as pushed to origin. */
+  remoteHost?: string | null;
 }
 
 export interface TestRunLog {

@@ -1370,11 +1370,13 @@ pub struct TestRunSettings {
     pub max_concurrent: u32,
     /// Default time limit per run in minutes. 1..=240, default 15.
     pub timeout_min: u32,
+    /// Run test runs on this remote machine (`RemoteHost.id`) instead of here; see `remote_tests`.
+    pub remote_host_id: Option<String>,
 }
 
 impl Default for TestRunSettings {
     fn default() -> Self {
-        Self { max_concurrent: 2, timeout_min: 15 }
+        Self { max_concurrent: 2, timeout_min: 15, remote_host_id: None }
     }
 }
 
@@ -1479,6 +1481,9 @@ pub struct TestRunInfo {
     pub head_sha: Option<String>,
     /// Uncommitted or untracked files at start (`git status --porcelain`); `None` = not a repository.
     pub uncommitted: Option<u32>,
+    /// Ran on this remote machine (its name), testing `head_sha` as pushed to origin.
+    #[serde(default)]
+    pub remote_host: Option<String>,
 }
 
 /// The captured output of a run (ANSI stripped). `dropped_bytes` = what the ring no longer holds.
