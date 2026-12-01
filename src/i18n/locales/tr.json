@@ -3176,5 +3176,7 @@
   "pageErrors.none": "Son gönderimden beri bu sayfada hata yok.",
   "pageErrors.noAgent": "Bu sayfayı sunan ya da bu grupta çalışan bir ajan yok.",
   "pageErrors.sent": "Sayfa hataları ({count}) {name} bölmesine gönderildi.",
-  "menu.session.sendPageErrors": "Sayfa hatalarını ajana gönder"
+  "menu.session.sendPageErrors": "Sayfa hatalarını ajana gönder",
+  "pageErrors.confirmTitle": "Bu sayfa hataları {name} bölmesine yazılsın mı?",
+  "pageErrors.confirm": "Gönder"
 }

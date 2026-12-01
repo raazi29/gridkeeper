@@ -3176,5 +3176,7 @@
   "pageErrors.none": "पिछली बार भेजने के बाद इस पेज पर कोई त्रुटि नहीं है।",
   "pageErrors.noAgent": "कोई चालू एजेंट यह पेज नहीं चला रहा और न ही इस समूह में है।",
   "pageErrors.sent": "पेज की त्रुटियाँ ({count}) {name} को भेजी गईं।",
-  "menu.session.sendPageErrors": "पेज की त्रुटियाँ एजेंट को भेजें"
+  "menu.session.sendPageErrors": "पेज की त्रुटियाँ एजेंट को भेजें",
+  "pageErrors.confirmTitle": "क्या पेज की ये त्रुटियाँ {name} में टाइप करें?",
+  "pageErrors.confirm": "भेजें"
 }

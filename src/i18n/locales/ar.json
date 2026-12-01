@@ -3176,5 +3176,7 @@
   "pageErrors.none": "لا أخطاء في هذه الصفحة منذ آخر إرسال.",
   "pageErrors.noAgent": "لا يوجد وكيل قيد التشغيل يقدّم هذه الصفحة أو ضمن هذه المجموعة.",
   "pageErrors.sent": "أُرسلت أخطاء الصفحة ({count}) إلى {name}.",
-  "menu.session.sendPageErrors": "إرسال أخطاء الصفحة إلى الوكيل"
+  "menu.session.sendPageErrors": "إرسال أخطاء الصفحة إلى الوكيل",
+  "pageErrors.confirmTitle": "هل تريد كتابة أخطاء الصفحة هذه في {name}؟",
+  "pageErrors.confirm": "إرسال"
 }

@@ -3176,5 +3176,7 @@
   "pageErrors.none": "Seit dem letzten Senden keine Fehler auf dieser Seite.",
   "pageErrors.noAgent": "Kein laufender Agent liefert diese Seite aus oder ist in dieser Gruppe.",
   "pageErrors.sent": "Seitenfehler ({count}) an {name} gesendet.",
-  "menu.session.sendPageErrors": "Seitenfehler an den Agenten senden"
+  "menu.session.sendPageErrors": "Seitenfehler an den Agenten senden",
+  "pageErrors.confirmTitle": "Diese Seitenfehler in {name} eingeben?",
+  "pageErrors.confirm": "Senden"
 }

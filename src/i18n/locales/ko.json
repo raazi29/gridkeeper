@@ -3176,5 +3176,7 @@
   "pageErrors.none": "마지막으로 보낸 뒤 이 페이지에 오류가 없습니다.",
   "pageErrors.noAgent": "이 페이지를 제공하거나 이 그룹에 있는 실행 중인 에이전트가 없습니다.",
   "pageErrors.sent": "페이지 오류({count})를 {name}에 보냈습니다.",
-  "menu.session.sendPageErrors": "페이지 오류를 에이전트에 보내기"
+  "menu.session.sendPageErrors": "페이지 오류를 에이전트에 보내기",
+  "pageErrors.confirmTitle": "이 페이지 오류를 {name}에 입력할까요?",
+  "pageErrors.confirm": "보내기"
 }

@@ -8,6 +8,7 @@ import type { AgentKind, SessionId, SessionMeta } from "../lib/types";
 import { getNav } from "../browser/nav";
 import { findGroupOf, isLive, useApp } from "../store/appStore";
 import { usePorts } from "../store/ports";
+import { confirmDialog } from "../store/uiStore";
 import { notify } from "./notify";
 
 const AGENTS: AgentKind[] = ["claude", "codex", "generic"];
@@ -24,10 +25,14 @@ export function portOf(url: string | null | undefined): number | null {
   }
 }
 
-/** One line to type into an agent's prompt (pure): newlines would submit early, so each error keeps its first lines. */
+/** Page text is untrusted: every control character (CR, ESC, Ctrl+C...) becomes a space, so nothing in it acts as a key. */
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+
+/** One line to type into an agent's prompt (pure): each error keeps its first lines, joined; no control characters. */
 export function errorsMessage(url: string | null, errors: string[]): string {
-  const items = errors.map((e, i) => `(${i + 1}) ${e.split(/\r?\n/).slice(0, 3).map((l) => l.trim()).filter(Boolean).join(" / ")}`);
-  return t("pageErrors.message", { url: url ?? "", count: errors.length }) + " " + items.join("  ");
+  const items = errors.map((e, i) => `(${i + 1}) ${e.split("\n").slice(0, 3).map((l) => l.replace(CONTROL, " ").trim()).filter(Boolean).join(" / ")}`);
+  return (t("pageErrors.message", { url: (url ?? "").replace(CONTROL, ""), count: errors.length }) + " " + items.join("  ")).replace(CONTROL, " ");
 }
 
 /** The agent pane to send to (pure over the given state). */
@@ -62,10 +67,18 @@ export async function sendPageErrors(paneId: SessionId): Promise<void> {
     notify("warn", t("pageErrors.noAgent"));
     return;
   }
-  await ipc.sessionWrite(target, errorsMessage(url, errors));
+  const text = errorsMessage(url, errors);
+  const name = st.persisted.sessions.find((m) => m.id === target)?.name ?? "";
+  // The page decides what these messages say: you see exactly what will be typed before it is.
+  const ok = await confirmDialog({
+    title: t("pageErrors.confirmTitle", { name }),
+    message: text.length > 1200 ? `${text.slice(0, 1200)}…` : text,
+    confirmLabel: t("pageErrors.confirm"),
+  });
+  if (!ok) return;
+  await ipc.sessionWrite(target, text);
   await new Promise((r) => setTimeout(r, 80));
   await ipc.sessionWrite(target, "\r");
   await ipc.browserPageErrors(paneId, true).catch(() => {});
-  const name = st.persisted.sessions.find((m) => m.id === target)?.name ?? "";
   notify("info", t("pageErrors.sent", { count: errors.length, name }), 4000);
 }

@@ -24,7 +24,14 @@ struct Entry {
 
 static ERRORS: Lazy<Mutex<HashMap<String, VecDeque<Entry>>>> = Lazy::new(Default::default);
 
+/// Page text is untrusted and ends up typed into a terminal: every control character except a newline
+/// (CR, ESC, Ctrl+C, ...) becomes a space, so nothing in it can act as a key.
+fn clean(s: &str) -> String {
+    s.chars().map(|c| if c == '\n' || !c.is_control() { c } else { ' ' }).collect()
+}
+
 fn clip(s: &str) -> String {
+    let s = clean(s);
     let s = s.trim();
     match s.char_indices().nth(MAX_CHARS) {
         Some((i, _)) => format!("{}…", &s[..i]),
@@ -143,6 +150,9 @@ mod tests {
         assert_eq!(describe("Runtime.consoleAPICalled", err).unwrap(), "Warning: Each child 3 (http://x/a.js:1)");
         assert!(describe("Runtime.consoleAPICalled", r#"{"type":"log","args":[]}"#).is_none());
         assert!(describe("Runtime.consoleAPICalled", "not json").is_none());
+        let evil = r#"{"type":"error","args":[{"type":"string","value":"a\rrm -rf /\u001b[A\u0003b"}]}"#;
+        let line = describe("Runtime.consoleAPICalled", evil).unwrap();
+        assert!(!line.chars().any(|c| c.is_control()), "no keys in page text: {line:?}");
         assert_eq!(describe("Runtime.exceptionThrown", &format!(r#"{{"exceptionDetails":{{"text":"{}"}}}}"#, "a".repeat(3000))).unwrap().chars().count(), MAX_CHARS + 1);
     }
 

@@ -3176,5 +3176,7 @@
   "pageErrors.none": "С момента последней отправки ошибок на этой странице нет.",
   "pageErrors.noAgent": "Ни один запущенный агент не обслуживает эту страницу и не находится в этой группе.",
   "pageErrors.sent": "Ошибки страницы ({count}) отправлены в {name}.",
-  "menu.session.sendPageErrors": "Отправить ошибки страницы агенту"
+  "menu.session.sendPageErrors": "Отправить ошибки страницы агенту",
+  "pageErrors.confirmTitle": "Ввести эти ошибки страницы в {name}?",
+  "pageErrors.confirm": "Отправить"
 }

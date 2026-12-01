@@ -30,6 +30,11 @@ fn safe(rel: &Path) -> bool {
 
 /// Copy the setup files of `source` into `dest`. Returns how many were copied.
 pub fn copy_env_files(source: &Path, dest: &Path) -> usize {
+    // From the repository root: ls-files paths are relative to where it runs, and the worktree mirrors the root.
+    let Some(top) = crate::git::git_stdout(source, &["rev-parse", "--show-toplevel"]).map(|t| std::path::PathBuf::from(crate::git::win_path(&t))) else {
+        return 0;
+    };
+    let source = top.as_path();
     let Some(out) = crate::git::git_stdout(source, &["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]) else {
         return 0;
     };
@@ -94,7 +99,8 @@ mod tests {
         git(&repo, &["worktree", "add", "-q", "-b", "f", &wt.to_string_lossy()]);
         std::fs::write(wt.join(".env.local"), "KEEP").unwrap();
 
-        assert_eq!(copy_env_files(&repo, &wt), 1, "apps/web/.env; .env.local exists already");
+        // Started from a subfolder: paths still land at the same place in the worktree.
+        assert_eq!(copy_env_files(&repo.join("apps"), &wt), 1, "apps/web/.env; .env.local exists already");
         assert_eq!(std::fs::read_to_string(wt.join("apps/web/.env")).unwrap(), "B=2");
         assert_eq!(std::fs::read_to_string(wt.join(".env.local")).unwrap(), "KEEP");
         assert!(!wt.join("node_modules").exists(), "ignored folders are not walked");

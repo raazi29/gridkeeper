@@ -3176,5 +3176,7 @@
   "pageErrors.none": "前回送信して以降、このページにエラーはありません。",
   "pageErrors.noAgent": "このページを配信している、またはこのグループにある実行中のエージェントがありません。",
   "pageErrors.sent": "ページのエラー（{count}）を {name} に送信しました。",
-  "menu.session.sendPageErrors": "ページのエラーをエージェントに送る"
+  "menu.session.sendPageErrors": "ページのエラーをエージェントに送る",
+  "pageErrors.confirmTitle": "これらのページのエラーを {name} に入力しますか？",
+  "pageErrors.confirm": "送信"
 }

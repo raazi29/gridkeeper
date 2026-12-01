@@ -3176,5 +3176,7 @@
   "pageErrors.none": "No errors on this page since it was last sent.",
   "pageErrors.noAgent": "No running agent serves this page or is in this group.",
   "pageErrors.sent": "Sent the page errors ({count}) to {name}.",
-  "menu.session.sendPageErrors": "Send page errors to the agent"
+  "menu.session.sendPageErrors": "Send page errors to the agent",
+  "pageErrors.confirmTitle": "Type these page errors into {name}?",
+  "pageErrors.confirm": "Send"
 }

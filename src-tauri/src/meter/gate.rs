@@ -139,8 +139,18 @@ fn try_claim(dir: &Path, reading: Option<(u64, u64)>, tool_use: Option<&str>) ->
             let _ = std::fs::remove_file(&lock);
         }
     }
-    if std::fs::OpenOptions::new().write(true).create_new(true).open(&lock).is_err() {
-        return false; // another helper is deciding right now
+    // Another helper is deciding right now (often the twin of this tool use: Claude Code starts one per
+    // matching `if` filter, at the same moment). A decision takes milliseconds: wait briefly, not a poll.
+    let mut tries = 0;
+    while std::fs::OpenOptions::new().write(true).create_new(true).open(&lock).is_err() {
+        tries += 1;
+        if tries > 50 {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        if tool_use.is_some_and(|id| std::fs::read_to_string(dir.join(IDS_FILE)).is_ok_and(|s| s.trim() == id)) {
+            return true;
+        }
     }
     let now = now_ms();
     let go = decide(reading, read_last(dir), now) == Gate::Go;

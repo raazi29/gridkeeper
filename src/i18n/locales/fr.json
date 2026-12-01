@@ -3176,5 +3176,7 @@
   "pageErrors.none": "Aucune erreur sur cette page depuis le dernier envoi.",
   "pageErrors.noAgent": "Aucun agent en cours ne sert cette page ni n’est dans ce groupe.",
   "pageErrors.sent": "Erreurs de la page ({count}) envoyées à {name}.",
-  "menu.session.sendPageErrors": "Envoyer les erreurs de la page à l’agent"
+  "menu.session.sendPageErrors": "Envoyer les erreurs de la page à l’agent",
+  "pageErrors.confirmTitle": "Saisir ces erreurs de la page dans {name} ?",
+  "pageErrors.confirm": "Envoyer"
 }

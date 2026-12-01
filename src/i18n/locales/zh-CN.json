@@ -3176,5 +3176,7 @@
   "pageErrors.none": "自上次发送以来，此页面没有错误。",
   "pageErrors.noAgent": "没有正在运行的代理提供此页面，或位于此组中。",
   "pageErrors.sent": "已将页面错误（{count}）发送给 {name}。",
-  "menu.session.sendPageErrors": "将页面错误发送给代理"
+  "menu.session.sendPageErrors": "将页面错误发送给代理",
+  "pageErrors.confirmTitle": "将这些页面错误输入到 {name}？",
+  "pageErrors.confirm": "发送"
 }

@@ -26,4 +26,11 @@ describe("page errors", () => {
     expect(msg).not.toMatch(/\n/);
     expect(msg).toContain("(1) TypeError: x / at A / at B  (2) boom");
   });
+
+  it("strips every control character from page text", () => {
+    const msg = errorsMessage("http://x/\u001b[A", ["a\rrm -rf /\u0003\u001b[Ab"]);
+    // eslint-disable-next-line no-control-regex
+    expect(msg).not.toMatch(/[\u0000-\u001f\u007f]/);
+    expect(msg).toContain("a rm -rf /");
+  });
 });
