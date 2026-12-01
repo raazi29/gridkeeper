@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "تعذّر نقل المحادثة: {error}",
   "accountSwitch.done": "يعمل «{name}» الآن على {account}.",
   "accountSwitch.toastAction": "المتابعة على {account}",
-  "menu.session.continueOnAccount": "المتابعة على حساب آخر"
+  "menu.session.continueOnAccount": "المتابعة على حساب آخر",
+  "background.field": "الخلفية",
+  "background.keepRunning": "الاستمرار في العمل عند إغلاق Gridkeeper (تجريبي)",
+  "background.hint": "يعمل الوكيل ضمن خدمة الخلفية الخاصة بـ Claude Code، لذلك لا يوقفه إغلاق Gridkeeper أو تعطله؛ ويتصل اللوح به مجددًا عند التشغيل التالي. يتطلب مجلدًا يثق به Claude Code مسبقًا. لا يرى حارس الذاكرة عملياته.",
+  "background.chip": "خلفية",
+  "background.chipTitle": "يعمل ضمن خدمة الخلفية في Claude Code: يواصل العمل عند إغلاق Gridkeeper. «إيقاف» ينهيه؛ «قطع الاتصال» يتركه يعمل.",
+  "background.stopFailed": "تعذّر إيقاف وكيل الخلفية لـ «{name}»: {error}",
+  "menu.session.disconnectBackground": "قطع الاتصال (مواصلة العمل في الخلفية)"
 }

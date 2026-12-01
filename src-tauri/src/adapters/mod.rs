@@ -259,7 +259,10 @@ pub fn resolve_launch(spec: &SessionSpec, profiles: &ProfileStore, settings: &Se
         }
         None => adapter.configure(&ctx, &exe, &mut plan)?,
     }
-    plan.args.extend(spec.args.iter().cloned());
+    // A background pane's arguments went to `claude --bg` when the session started; `attach` takes none.
+    if !matches!(spec.resume, ResumeMode::Attach { .. }) {
+        plan.args.extend(spec.args.iter().cloned());
+    }
 
     // User environment last: it may intentionally override anything above,
     // including re-adding a variable an adapter removed.

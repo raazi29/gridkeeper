@@ -88,6 +88,8 @@ pub enum ResumeMode {
     Session { id: String },
     /// Open the agent's own interactive conversation picker (claude --resume, codex resume).
     Pick,
+    /// Show a Claude background session that runs outside Gridkeeper (`claude attach <id>`, see `claude_bg`).
+    Attach { id: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -955,6 +957,13 @@ pub struct SessionMeta {
     /// Runs on a remote machine over SSH (see `remote`).
     #[serde(default)]
     pub remote: Option<RemoteRef>,
+    /// Claude background mode: the agent runs under Claude Code's background service and outlives
+    /// Gridkeeper; the pane attaches to it (see `claude_bg`).
+    #[serde(default)]
+    pub background: bool,
+    /// The pane's current background session (short id), once started.
+    #[serde(default)]
+    pub background_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

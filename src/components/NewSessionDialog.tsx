@@ -66,6 +66,8 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
   /** For a task: switch to "new worktree" once, when the folder turns out to be a git repo. */
   const taskWtApplied = useRef(false);
   const [giveBrowser, setGiveBrowser] = useState(false);
+  // Claude background mode (experimental): the agent outlives Gridkeeper (actions/background.ts).
+  const [keepRunning, setKeepRunning] = useState(false);
   const [argsText, setArgsText] = useState("");
   const [command, setCommand] = useState("");
   /** Catalog tool id when agent = generic ("" = custom command). */
@@ -264,7 +266,9 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
       if (preset) app.updateLayout(target, { preset, maximized: null });
       const n = task ? 1 : Math.min(8, Math.max(1, count));
       for (let i = 0; i < n; i++) {
-        const withBrowser = giveBrowser && isBrowserCapable(agent);
+        const bg = keepRunning && agent === "claude";
+        // The browser tool is added to the launch command line, which a background session does not get.
+        const withBrowser = giveBrowser && isBrowserCapable(agent) && !bg;
         const id = newSession({
           groupId: target,
           agent,
@@ -277,6 +281,7 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
           worktree,
           role,
           start: !withBrowser,
+          background: bg,
         });
         // Opt in before the launch: the adapter reads the opt-in when it builds the command line.
         if (withBrowser) void startWithBrowser(id);
@@ -653,7 +658,16 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
           <RolePicker id="ns-role" value={role} onChange={setRole} />
         </Field>
 
-        {isBrowserCapable(agent) && !host && !cloud && (
+        {agent === "claude" && !host && !cloud && (
+          <Field label={t("background.field")} hint={t("background.hint")}>
+            <label className="check">
+              <input type="checkbox" checked={keepRunning} onChange={(e) => setKeepRunning(e.target.checked)} />
+              {t("background.keepRunning")}
+            </label>
+          </Field>
+        )}
+
+        {isBrowserCapable(agent) && !host && !cloud && !(keepRunning && agent === "claude") && (
           <Field label={t("newSession.browser")} hint={t("newSession.browserHint")}>
             <label className="check">
               <input type="checkbox" checked={giveBrowser} onChange={(e) => setGiveBrowser(e.target.checked)} />

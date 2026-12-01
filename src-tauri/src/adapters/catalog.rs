@@ -186,6 +186,7 @@ pub fn launch_args(e: &CatalogEntry, resume: &ResumeMode) -> AppResult<Vec<Strin
         ResumeMode::None => own(e.launch),
         ResumeMode::Continue => own(e.continue_args.unwrap_or(e.launch)),
         ResumeMode::Pick => own(e.pick_args.or(e.continue_args).unwrap_or(e.launch)),
+        ResumeMode::Attach { .. } => return Err(AppError::Invalid("Background mode is for Claude Code panes".into())),
         ResumeMode::Session { id } => match e.session_flag {
             Some(flag) => {
                 super::validate_session_id(id)?;

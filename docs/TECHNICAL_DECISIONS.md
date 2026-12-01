@@ -549,3 +549,20 @@ These are short architecture decision records (ADRs). Each one gives the context
 - **Typing "continue" without waiting for readiness.** Text typed during startup lands in trust or update prompts.
 
 **Consequences.** Interrupted work resumes without the user. The continue text says what happened and asks the agent to check what is done before repeating anything. The rules are heuristic: a limit message in another wording, or a new Claude Code menu at the limit, is not recognised (nothing happens) or is answered with a typed line. A clean quit never triggers a recovery. Not verified live: the parser, crash codes, restart budget and backoff are unit-tested.
+
+## ADR-028: Background mode: Claude panes whose agent outlives Gridkeeper
+
+**Context.** Every agent is a child of Gridkeeper's PTY host, inside a job object that kills the tree when the app exits. A crash, a freeze that the user ends, or a Windows shutdown therefore ends every agent mid-task. ADR-027 resumes them afterwards, but the work in progress is lost and the agent has to pick up again. Remote panes (ADR-026) avoid this through tmux, but they need a server.
+
+**Decision.** `src-tauri/src/claude_bg.rs`, `src/actions/background.ts`. A local Claude pane can opt in when it is created ("Keep running when Gridkeeper closes", experimental, off by default):
+- **Start.** `claude --bg [--resume <conversation>] [user args]` runs hidden in the pane's folder, with the pane's account. Claude Code 2.1 starts its own background service (`claude daemon run`), which is not a child of the caller, and prints `backgrounded · <short id>`. `claude agents --json --all` gives the full conversation id, which the pane keeps.
+- **Pane.** The PTY runs `claude attach <short id>` (`ResumeMode::Attach`). Only the attach client is in Gridkeeper's job object.
+- **Restore and Start.** If Claude Code still lists the pane's session, the pane attaches to it; a stopped one resumes on attach. Otherwise a new background session starts, resuming the pane's conversation.
+- **Stop** runs `claude stop`. **Disconnect** only ends the attach client. **Close** runs `claude stop` and `claude rm`; the conversation stays in `claude --resume`. A restart with a fresh conversation removes the old session first.
+- **Auto-continue** leaves these panes out of crash recovery and crash restarts: their agent never stopped.
+
+**Alternatives.**
+- **Our own session host process** (a detached Gridkeeper service that owns the PTYs). It would cover every agent kind, but it is a second long-running program with its own IPC, updates and crash handling.
+- **Detaching the PTY child from the job object.** The agent would survive, but nothing could reattach to its console.
+
+**Consequences.** A Claude agent's work survives a Gridkeeper crash, freeze or restart. The limits: the memory guard's runaway search and per-pane memory share only see processes under a pane, so a background agent's tools are not attributed to it and cannot be auto-stopped; `--bg` needs a folder Claude Code already trusts; the cost meter, the heavy-command gate, the agent browser and the pane's extra environment variables are not applied to the background session; the attach view is Claude Code's own (← opens its list of all background sessions). Not verified in the live app: output parsing is unit-tested, and the start, stop and remove commands were tried by hand with Claude Code 2.1.333.

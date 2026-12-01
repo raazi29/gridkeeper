@@ -68,6 +68,8 @@ export interface SessionMenuState {
   agentBrowser?: { enabled: boolean; launched: boolean };
   /** Runs on a remote machine over SSH. */
   remote?: boolean;
+  /** Claude background mode: the agent outlives the pane's process. */
+  background?: boolean;
 }
 
 export function sessionMenuState(id: SessionId): SessionMenuState {
@@ -78,6 +80,7 @@ export function sessionMenuState(id: SessionId): SessionMenuState {
   return {
     exists: !!meta,
     remote: !!meta?.remote,
+    background: !!meta?.background && meta.agent === "claude" && !meta.remote,
     isBrowser: isBrowserMeta(meta),
     ports: (usePorts.getState().bySession[id] ?? []).map((p) => p.port),
     name: meta?.name ?? t("command.sessionFallbackName"),
@@ -281,6 +284,7 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
       { label: t("common.stop"), hint: keyHint("S"), onSelect: () => void (offscreen(surface) ? confirmStop(id, st.name) : stopSession(id, false)) },
       // Remote: the agent runs in tmux on the server; Disconnect leaves it working there (Start reattaches).
       ...(st.remote ? [{ label: t("menu.session.disconnect"), onSelect: () => void disconnectSession(id) } as MenuAction] : []),
+      ...(st.background ? [{ label: t("menu.session.disconnectBackground"), onSelect: () => void disconnectSession(id) } as MenuAction] : []),
       { label: t("menu.session.forceStop"), danger: true, onSelect: () => void confirmForceStop(id) },
     );
   } else {

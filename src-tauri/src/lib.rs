@@ -33,6 +33,7 @@
 //! - `hang_watch`  rebuild the main window when its UI thread is stuck waiting on a stalled WebView2
 
 pub mod account_switch;
+pub mod claude_bg;
 pub mod accounts;
 pub mod agent_browser;
 pub mod adapters;
@@ -247,6 +248,9 @@ pub fn run() {
             remote::remote_check,
             remote::remote_stop,
             account_switch::claude_copy_conversation,
+            claude_bg::claude_bg_start,
+            claude_bg::claude_bg_list,
+            claude_bg::claude_bg_stop,
             phone::phone_alerts_get,
             phone::phone_alerts_set,
             phone::phone_alerts_new_topic,

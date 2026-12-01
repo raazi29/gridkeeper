@@ -20,6 +20,7 @@ import { isLive, useApp } from "../store/appStore";
 import { useAttention, type AttnState } from "../store/attention";
 import { actionToast } from "../store/uiStore";
 import { writeLocalNotice } from "../terminal/registry";
+import { isBackground } from "./background";
 import { startSession } from "./sessions";
 
 // ---- preferences (per machine) --------------------------------------------------------------------------
@@ -257,7 +258,11 @@ export function recoverAfterUncleanExit(previousRunUnclean: boolean, started: Se
   const prefs = readAutoContinuePrefs();
   if (!previousRunUnclean || !prefs.afterCrash) return;
   const metas = useApp.getState().persisted.sessions;
-  const ids = started.filter((id) => journal.has(id) && continuable(metas.find((m) => m.id === id)?.agent));
+  // Background panes are left out: their agent never stopped.
+  const ids = started.filter((id) => {
+    const m = metas.find((x) => x.id === id);
+    return journal.has(id) && continuable(m?.agent) && !isBackground(m);
+  });
   if (ids.length === 0) return;
   let cancelled = false;
   actionToast(
@@ -290,7 +295,8 @@ export function onUnexpectedExit(info: SessionInfo): boolean {
   if (info.state.state !== "exited") return false;
   const code = info.state.code;
   const meta = useApp.getState().persisted.sessions.find((m) => m.id === info.id);
-  if (!meta) return false;
+  // A background pane's exit is its attach client's: the agent itself keeps running (Start attaches again).
+  if (!meta || isBackground(meta)) return false;
   const prefs = readAutoContinuePrefs();
 
   // Remote: ssh exits 255 when the connection drops; the agent is still in tmux on the server.

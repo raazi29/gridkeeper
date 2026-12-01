@@ -73,6 +73,7 @@ impl AgentAdapter for CodexAdapter {
                 validate_session_id(id)?;
                 plan.arg("resume").arg(id.clone());
             }
+            ResumeMode::Attach { .. } => return Err(AppError::Invalid("Background mode is for Claude Code panes".into())),
         }
         Ok(())
     }

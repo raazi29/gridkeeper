@@ -433,6 +433,11 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
             <span className="pane-chip-text">{t("autoContinue.chip", { time: new Date(limitResumeAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) })}</span>
           </button>
         )}
+        {meta.background && meta.agent === "claude" && !meta.remote && (
+          <span className="pane-chip pane-chip--remote" title={t("background.chipTitle")}>
+            <span className="pane-chip-text">{t("background.chip")}</span>
+          </span>
+        )}
         {remoteHost && (
           <span className="pane-chip pane-chip--remote" title={t("pane.remoteTitle", { host: remoteHost, dir: meta.cwd })}>
             <span className="pane-chip-text">{remoteHost}</span>

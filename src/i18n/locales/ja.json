@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "会話を移動できませんでした: {error}",
   "accountSwitch.done": "「{name}」は {account} で実行中です。",
   "accountSwitch.toastAction": "{account} で続行",
-  "menu.session.continueOnAccount": "別のアカウントで続行"
+  "menu.session.continueOnAccount": "別のアカウントで続行",
+  "background.field": "バックグラウンド",
+  "background.keepRunning": "Gridkeeper を閉じても実行を続ける（試験的）",
+  "background.hint": "エージェントは Claude Code 自身のバックグラウンドサービスで動くため、Gridkeeper を閉じてもクラッシュしても止まりません。次回起動時にペインが再接続します。Claude Code がすでに信頼しているフォルダーが必要です。メモリーガードはそのプロセスを把握できません。",
+  "background.chip": "バックグラウンド",
+  "background.chipTitle": "Claude Code のバックグラウンドサービスで動作中：Gridkeeper を閉じても作業を続けます。「停止」で終了し、「切断」では動作を続けます。",
+  "background.stopFailed": "「{name}」のバックグラウンドエージェントを停止できませんでした: {error}",
+  "menu.session.disconnectBackground": "切断（バックグラウンドで実行を続ける）"
 }

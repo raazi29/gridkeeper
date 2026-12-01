@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "无法移动对话：{error}",
   "accountSwitch.done": "“{name}”现在在 {account} 上运行。",
   "accountSwitch.toastAction": "在 {account} 上继续",
-  "menu.session.continueOnAccount": "在其他账号上继续"
+  "menu.session.continueOnAccount": "在其他账号上继续",
+  "background.field": "后台",
+  "background.keepRunning": "关闭 Gridkeeper 后继续运行（实验性）",
+  "background.hint": "代理在 Claude Code 自己的后台服务中运行，因此关闭 Gridkeeper 或其崩溃都不会停止它；下次启动时窗格会重新连接。需要一个 Claude Code 已信任的文件夹。内存保护看不到它的进程。",
+  "background.chip": "后台",
+  "background.chipTitle": "在 Claude Code 后台服务中运行：关闭 Gridkeeper 后仍继续工作。“停止”会结束它；“断开连接”让它继续工作。",
+  "background.stopFailed": "无法停止“{name}”的后台代理：{error}",
+  "menu.session.disconnectBackground": "断开连接（在后台继续运行）"
 }

@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "Não foi possível mover a conversa: {error}",
   "accountSwitch.done": "“{name}” agora roda em {account}.",
   "accountSwitch.toastAction": "Continuar em {account}",
-  "menu.session.continueOnAccount": "Continuar em outra conta"
+  "menu.session.continueOnAccount": "Continuar em outra conta",
+  "background.field": "Segundo plano",
+  "background.keepRunning": "Continuar rodando quando o Gridkeeper fechar (experimental)",
+  "background.hint": "O agente roda no serviço em segundo plano do Claude Code, então fechar o Gridkeeper ou uma falha não o interrompe; o painel se reconecta na próxima abertura. Requer uma pasta em que o Claude Code já confie. A proteção de memória não vê os processos dele.",
+  "background.chip": "segundo plano",
+  "background.chipTitle": "Roda no serviço em segundo plano do Claude Code: continua trabalhando quando o Gridkeeper fecha. Parar o encerra; Desconectar o deixa trabalhando.",
+  "background.stopFailed": "Não foi possível parar o agente em segundo plano de “{name}”: {error}",
+  "menu.session.disconnectBackground": "Desconectar (continuar em segundo plano)"
 }

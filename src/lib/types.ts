@@ -8,7 +8,9 @@ export type ResumeMode =
   | { mode: "continue" }
   | { mode: "session"; id: string }
   /** The agent's own interactive picker (claude --resume, codex resume). */
-  | { mode: "pick" };
+  | { mode: "pick" }
+  /** Show a Claude background session that runs outside Gridkeeper (claude attach <id>, src-tauri/src/claude_bg.rs). */
+  | { mode: "attach"; id: string };
 
 export interface EnvVar {
   key: string;
@@ -568,6 +570,18 @@ export interface SessionMeta {
   role?: string | null;
   /** Runs on a remote machine over SSH. */
   remote?: RemoteRef | null;
+  /** Claude background mode: the agent outlives Gridkeeper; the pane attaches to it (actions/background.ts). */
+  background?: boolean;
+  /** The pane's current Claude background session (short id). */
+  backgroundId?: string | null;
+}
+
+/** A Claude background session (claude agents --json --all). */
+export interface BgSession {
+  id: string;
+  sessionId: string | null;
+  status: string | null;
+  cwd: string | null;
 }
 
 export interface PersistedState {

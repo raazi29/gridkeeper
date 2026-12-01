@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "Could not move the conversation: {error}",
   "accountSwitch.done": "“{name}” now runs on {account}.",
   "accountSwitch.toastAction": "Continue on {account}",
-  "menu.session.continueOnAccount": "Continue on account"
+  "menu.session.continueOnAccount": "Continue on account",
+  "background.field": "Background",
+  "background.keepRunning": "Keep running when Gridkeeper closes (experimental)",
+  "background.hint": "The agent runs under Claude Code's own background service, so closing or a crash of Gridkeeper does not stop it; the pane reattaches on the next launch. Needs a folder Claude Code already trusts. The memory guard cannot see its processes.",
+  "background.chip": "background",
+  "background.chipTitle": "Runs under Claude Code's background service: it keeps working when Gridkeeper closes. Stop ends it; Disconnect leaves it working.",
+  "background.stopFailed": "Could not stop the background agent of “{name}”: {error}",
+  "menu.session.disconnectBackground": "Disconnect (keep running in the background)"
 }

@@ -8,6 +8,7 @@ import { clearTerminal, getTerminalSize, writeLocalNotice } from "../terminal/re
 import { autoStartable, isBrowserMeta } from "../lib/browserPanes";
 import { dropNav, getNav } from "../browser/nav";
 import { notify } from "./notify";
+import { ensureBackground, isBackground, stopBackground } from "./background";
 import { launchGate, releaseHeld } from "../store/memguard";
 import { shellLabel } from "../lib/platform";
 import { t } from "../i18n";
@@ -54,6 +55,8 @@ export interface NewSessionOptions {
   remote?: RemoteRef | null;
   /** Extra environment (e.g. CLAUDE_CONFIG_DIR for a Claude cloud task run as a command). */
   env?: EnvVar[];
+  /** Claude only: the agent keeps running when Gridkeeper closes (actions/background.ts). */
+  background?: boolean;
 }
 
 export function newSession(o: NewSessionOptions): SessionId {
@@ -78,6 +81,8 @@ export function newSession(o: NewSessionOptions): SessionId {
     lastExitCode: null,
     role: o.role ?? null,
     remote: o.remote ?? null,
+    background: !!o.background && o.agent === "claude" && !o.remote,
+    backgroundId: null,
   };
   if (o.noAutoRetry) noAutoRetry.add(meta.id);
   s.addSessionMeta(o.groupId, meta);
@@ -176,7 +181,9 @@ export async function startSession(
     if (st.persisted.sessions.some((m) => m.id !== id && m.agent === "codex" && m.cwd.toLowerCase() === cwd))
       effectiveResume = { mode: "pick" };
   }
-  if (meta.agent === "claude") {
+  const background = isBackground(meta);
+  // Background panes: `claude --bg` picks the conversation id (ensureBackground below).
+  if (meta.agent === "claude" && !background) {
     if (resume.mode === "continue" && meta.agentSessionId) {
       // Resume the exact conversation this pane owns (falls back to a fresh pinned id in Rust if absent).
       effectiveResume = { mode: "session", id: meta.agentSessionId };
@@ -218,11 +225,18 @@ export async function startSession(
     bytesOut: 0,
   });
   try {
+    if (background) {
+      spec.resume = { mode: "attach", id: await ensureBackground(id, resume) };
+      spec.agentSessionId = null;
+      if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
+    }
     const info = await ipc.sessionStart(spec);
     if (shouldApplyStartResult(useApp.getState().runtime[id], info)) useApp.getState().setRuntime(info);
     return true;
   } catch (e) {
     const message = errorMessage(e);
+    // Closed while its background session was starting: nothing to report.
+    if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
     useApp.getState().setRuntime({
       ...useApp.getState().runtime[id],
       state: { state: "failed", message },
@@ -247,6 +261,8 @@ export async function stopSession(id: SessionId, force = false, opts: { keepRemo
   }
   // Awaited: a restart must not start `tmux new -A` before the old tmux session is gone.
   if (meta?.remote && !opts.keepRemote) await stopRemote(meta.remote, id, meta.name);
+  // Background panes: stopping the attach client alone would leave the agent working.
+  if (meta && isBackground(meta) && !opts.keepRemote) await stopBackground(meta, false);
 }
 
 /** End a remote session's tmux session on the server; says so when it could not (e.g. the key needs a passphrase). */
@@ -258,7 +274,7 @@ async function stopRemote(remote: RemoteRef, id: SessionId, name: string): Promi
   }
 }
 
-/** Remote sessions: close the connection, leave the agent running on the server (reconnect with Start). */
+/** Remote and background panes: close the connection, leave the agent running (reconnect with Start). */
 export function disconnectSession(id: SessionId) {
   return stopSession(id, false, { keepRemote: true });
 }
@@ -309,6 +325,8 @@ export async function closeSession(id: SessionId) {
   useApp.getState().removeSessionMeta(id);
   // A remote agent outlives its connection (tmux): closing the pane ends it on the server too.
   if (closing?.remote) void stopRemote(closing.remote, id, closing.name);
+  // Likewise a background agent: stopped and removed from Claude Code's list (its conversation is kept).
+  if (closing && isBackground(closing)) void stopBackground(closing, true);
   // A launch held for memory ends here (the released startSession finds no meta and starts nothing).
   releaseHeld([id]);
   if (isLive(useApp.getState().runtime[id])) {

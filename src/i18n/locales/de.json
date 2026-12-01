@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "Die Unterhaltung konnte nicht verschoben werden: {error}",
   "accountSwitch.done": "„{name}“ läuft jetzt mit {account}.",
   "accountSwitch.toastAction": "Mit {account} fortsetzen",
-  "menu.session.continueOnAccount": "Mit Konto fortsetzen"
+  "menu.session.continueOnAccount": "Mit Konto fortsetzen",
+  "background.field": "Hintergrund",
+  "background.keepRunning": "Weiterlaufen, wenn Gridkeeper geschlossen wird (experimentell)",
+  "background.hint": "Der Agent läuft im eigenen Hintergrunddienst von Claude Code, daher stoppt ihn weder das Schließen noch ein Absturz von Gridkeeper; der Bereich verbindet sich beim nächsten Start wieder. Benötigt einen Ordner, dem Claude Code bereits vertraut. Der Speicherschutz sieht seine Prozesse nicht.",
+  "background.chip": "Hintergrund",
+  "background.chipTitle": "Läuft im Hintergrunddienst von Claude Code: arbeitet weiter, wenn Gridkeeper geschlossen wird. Stoppen beendet ihn; Trennen lässt ihn weiterarbeiten.",
+  "background.stopFailed": "Der Hintergrundagent von „{name}“ konnte nicht gestoppt werden: {error}",
+  "menu.session.disconnectBackground": "Trennen (im Hintergrund weiterlaufen lassen)"
 }

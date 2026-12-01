@@ -8,6 +8,7 @@ import type {
   AccountsSnapshot,
   AgentAvailability,
   AgentKind,
+  BgSession,
   BranchSummary,
   BranchFiles,
   MissionChanged,
@@ -247,6 +248,11 @@ export const ipc = {
   /** Copy a Claude conversation's files to another account's folder (account_switch.rs). Profile null = Default. */
   claudeCopyConversation: (fromProfile: string | null, toProfile: string | null, conversationId: string) =>
     invoke<number>("claude_copy_conversation", { fromProfile, toProfile, conversationId }),
+  // Claude background sessions (src-tauri/src/claude_bg.rs): run under Claude Code's own service, outlive the app.
+  claudeBgStart: (profileId: string | null, cwd: string, resume: string | null, args: string[]) =>
+    invoke<{ id: string; sessionId: string | null }>("claude_bg_start", { profileId, cwd, resume, args }),
+  claudeBgList: (profileId: string | null) => invoke<BgSession[]>("claude_bg_list", { profileId }),
+  claudeBgStop: (profileId: string | null, id: string, remove: boolean) => invoke<void>("claude_bg_stop", { profileId, id, remove }),
   // Brain: long-term project memory in <projectDir>/.gridkeeper/brain/ (notes/, inbox/, generated INDEX.md).
   // Agents' direct edits arrive as EVT_MISSION_CHANGED with file "brain" while a mission watch is held.
   /** Every note and suggestion; missing folder = exists false. Also refreshes a stale INDEX.md. */

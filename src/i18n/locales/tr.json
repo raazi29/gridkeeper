@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "Konuşma taşınamadı: {error}",
   "accountSwitch.done": "“{name}” artık {account} hesabında çalışıyor.",
   "accountSwitch.toastAction": "{account} ile sürdür",
-  "menu.session.continueOnAccount": "Başka hesapta sürdür"
+  "menu.session.continueOnAccount": "Başka hesapta sürdür",
+  "background.field": "Arka plan",
+  "background.keepRunning": "Gridkeeper kapanınca çalışmaya devam et (deneysel)",
+  "background.hint": "Ajan, Claude Code'un kendi arka plan hizmetinde çalışır; Gridkeeper'ın kapanması veya çökmesi onu durdurmaz, bölme bir sonraki açılışta yeniden bağlanır. Claude Code'un zaten güvendiği bir klasör gerekir. Bellek koruması süreçlerini göremez.",
+  "background.chip": "arka plan",
+  "background.chipTitle": "Claude Code'un arka plan hizmetinde çalışır: Gridkeeper kapanınca çalışmaya devam eder. Durdur onu sonlandırır; Bağlantıyı kes çalışmaya devam ettirir.",
+  "background.stopFailed": "“{name}” bölmesinin arka plan ajanı durdurulamadı: {error}",
+  "menu.session.disconnectBackground": "Bağlantıyı kes (arka planda çalışmaya devam etsin)"
 }

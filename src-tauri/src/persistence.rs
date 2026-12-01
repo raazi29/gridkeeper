@@ -308,6 +308,17 @@ pub fn sanitize(mut state: PersistedState) -> (PersistedState, Vec<String>) {
         if m.remote.as_ref().is_some_and(|r| r.host_id.trim().is_empty() || has_nul(&r.host_id) || has_nul(&r.dir)) {
             m.remote = None;
         }
+        // Background mode: local Claude panes only; the id is passed to `claude attach`/`stop`.
+        if m.agent != AgentKind::Claude || m.remote.is_some() {
+            m.background = false;
+        }
+        if !m.background || m.background_id.as_deref().is_some_and(|id| !crate::claude_bg::valid_id(id)) {
+            m.background_id = None;
+        }
+        // Attach is a launch of the moment, never a restore mode.
+        if matches!(m.resume_on_restore, ResumeMode::Attach { .. }) {
+            m.resume_on_restore = ResumeMode::Continue;
+        }
         match m.kind {
             PaneKind::Browser => {
                 // No process behind a browser pane: never auto-start; keep only safe URLs.
@@ -519,6 +530,8 @@ mod tests {
             agent_session_id: None,
             preset: None,
             remote: None,
+            background: false,
+            background_id: None,
             worktree: None,
             created_at: None,
             last_exit_code: None,

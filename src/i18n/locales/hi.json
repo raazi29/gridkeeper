@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "बातचीत को नहीं ले जाया जा सका: {error}",
   "accountSwitch.done": "“{name}” अब {account} पर चल रहा है।",
   "accountSwitch.toastAction": "{account} पर जारी रखें",
-  "menu.session.continueOnAccount": "दूसरे अकाउंट पर जारी रखें"
+  "menu.session.continueOnAccount": "दूसरे अकाउंट पर जारी रखें",
+  "background.field": "बैकग्राउंड",
+  "background.keepRunning": "Gridkeeper बंद होने पर भी चलता रहे (प्रायोगिक)",
+  "background.hint": "एजेंट Claude Code की अपनी बैकग्राउंड सेवा में चलता है, इसलिए Gridkeeper बंद होने या क्रैश होने से वह नहीं रुकता; अगली बार खोलने पर पैन फिर से जुड़ जाता है। ऐसा फ़ोल्डर चाहिए जिस पर Claude Code पहले से भरोसा करता हो। मेमोरी गार्ड इसकी प्रक्रियाएँ नहीं देख पाता।",
+  "background.chip": "बैकग्राउंड",
+  "background.chipTitle": "Claude Code की बैकग्राउंड सेवा में चलता है: Gridkeeper बंद होने पर भी काम करता रहता है। रोकें इसे समाप्त करता है; डिस्कनेक्ट इसे काम करता छोड़ देता है।",
+  "background.stopFailed": "“{name}” का बैकग्राउंड एजेंट रोका नहीं जा सका: {error}",
+  "menu.session.disconnectBackground": "डिस्कनेक्ट करें (बैकग्राउंड में चलता रहे)"
 }

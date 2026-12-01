@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "Impossible de déplacer la conversation : {error}",
   "accountSwitch.done": "« {name} » tourne maintenant sur {account}.",
   "accountSwitch.toastAction": "Continuer sur {account}",
-  "menu.session.continueOnAccount": "Continuer sur un autre compte"
+  "menu.session.continueOnAccount": "Continuer sur un autre compte",
+  "background.field": "Arrière-plan",
+  "background.keepRunning": "Continuer quand Gridkeeper se ferme (expérimental)",
+  "background.hint": "L’agent tourne dans le service d’arrière-plan de Claude Code : fermer Gridkeeper ou un plantage ne l’arrête pas, et le volet s’y reconnecte au prochain lancement. Nécessite un dossier auquel Claude Code fait déjà confiance. La protection mémoire ne voit pas ses processus.",
+  "background.chip": "arrière-plan",
+  "background.chipTitle": "Tourne dans le service d’arrière-plan de Claude Code : il continue quand Gridkeeper se ferme. Arrêter le termine ; Déconnecter le laisse travailler.",
+  "background.stopFailed": "Impossible d’arrêter l’agent d’arrière-plan de « {name} » : {error}",
+  "menu.session.disconnectBackground": "Déconnecter (continuer en arrière-plan)"
 }

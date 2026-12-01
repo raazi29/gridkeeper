@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "대화를 옮기지 못했습니다: {error}",
   "accountSwitch.done": "“{name}”이(가) 이제 {account}에서 실행됩니다.",
   "accountSwitch.toastAction": "{account}에서 계속",
-  "menu.session.continueOnAccount": "다른 계정에서 계속"
+  "menu.session.continueOnAccount": "다른 계정에서 계속",
+  "background.field": "백그라운드",
+  "background.keepRunning": "Gridkeeper를 닫아도 계속 실행(실험적)",
+  "background.hint": "에이전트가 Claude Code 자체 백그라운드 서비스에서 실행되므로 Gridkeeper를 닫거나 충돌해도 멈추지 않으며, 다음 실행 때 창이 다시 연결됩니다. Claude Code가 이미 신뢰하는 폴더가 필요합니다. 메모리 보호 기능은 이 프로세스를 볼 수 없습니다.",
+  "background.chip": "백그라운드",
+  "background.chipTitle": "Claude Code 백그라운드 서비스에서 실행 중: Gridkeeper를 닫아도 계속 작업합니다. 중지하면 종료되고, 연결 끊기는 계속 작업하게 둡니다.",
+  "background.stopFailed": "“{name}”의 백그라운드 에이전트를 중지하지 못했습니다: {error}",
+  "menu.session.disconnectBackground": "연결 끊기(백그라운드에서 계속 실행)"
 }

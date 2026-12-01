@@ -3154,5 +3154,12 @@
   "accountSwitch.failed": "Не удалось перенести диалог: {error}",
   "accountSwitch.done": "«{name}» теперь работает в {account}.",
   "accountSwitch.toastAction": "Продолжить в {account}",
-  "menu.session.continueOnAccount": "Продолжить в другом аккаунте"
+  "menu.session.continueOnAccount": "Продолжить в другом аккаунте",
+  "background.field": "Фоновый режим",
+  "background.keepRunning": "Продолжать работу после закрытия Gridkeeper (экспериментально)",
+  "background.hint": "Агент работает в фоновой службе Claude Code, поэтому закрытие или сбой Gridkeeper его не останавливает; при следующем запуске панель снова подключается. Нужна папка, которой Claude Code уже доверяет. Защита памяти не видит его процессы.",
+  "background.chip": "фон",
+  "background.chipTitle": "Работает в фоновой службе Claude Code: продолжает работу после закрытия Gridkeeper. «Остановить» завершает его; «Отключиться» оставляет работать.",
+  "background.stopFailed": "Не удалось остановить фоновый агент «{name}»: {error}",
+  "menu.session.disconnectBackground": "Отключиться (продолжить работу в фоне)"
 }
