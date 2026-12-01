@@ -38,6 +38,8 @@ const MAX_INPUT: u64 = 1024 * 1024;
 const GIB: u64 = 1 << 30;
 const LAST_FILE: &str = "gate.last";
 const LOCK_FILE: &str = "gate.lock";
+/// The tool use that last went (a duplicate helper for it goes at once).
+const IDS_FILE: &str = "gate.tooluse";
 
 /// Commands that build, test, type-check or bundle: the ones that take gigabytes (pure).
 pub fn is_heavy(command: &str) -> bool {
@@ -118,8 +120,18 @@ fn read_last(dir: &Path) -> Option<u64> {
     std::fs::read_to_string(dir.join(LAST_FILE)).ok()?.trim().parse().ok()
 }
 
-/// Test-and-set under a short lock: true when this command may start now (and it is recorded).
-fn try_claim(dir: &Path, reading: Option<(u64, u64)>) -> bool {
+/// `tool_use_id` of the hook input, when present.
+fn tool_use_of(input: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(input).ok()?;
+    v.get("tool_use_id")?.as_str().filter(|s| !s.is_empty() && s.len() <= 200).map(str::to_string)
+}
+
+/// Test-and-set under a short lock: true when this command may start now (and it is recorded). A second
+/// helper for the same tool use (two `if` filters matched one command) goes at once.
+fn try_claim(dir: &Path, reading: Option<(u64, u64)>, tool_use: Option<&str>) -> bool {
+    if tool_use.is_some_and(|id| std::fs::read_to_string(dir.join(IDS_FILE)).is_ok_and(|s| s.trim() == id)) {
+        return true;
+    }
     let lock = dir.join(LOCK_FILE);
     // A lock older than 10 s belongs to a helper that died between create and remove.
     if let Ok(meta) = std::fs::metadata(&lock) {
@@ -134,6 +146,9 @@ fn try_claim(dir: &Path, reading: Option<(u64, u64)>) -> bool {
     let go = decide(reading, read_last(dir), now) == Gate::Go;
     if go {
         let _ = std::fs::write(dir.join(LAST_FILE), now.to_string());
+        if let Some(id) = tool_use {
+            let _ = std::fs::write(dir.join(IDS_FILE), id);
+        }
     }
     let _ = std::fs::remove_file(&lock);
     go
@@ -149,13 +164,14 @@ pub fn run(input: &mut dyn Read, dir: Option<&Path>, reading: &dyn Fn() -> Optio
         return 0;
     }
     drop(command); // checked, never kept
+    let tool_use = tool_use_of(&bytes);
     let Some(dir) = dir else { return 0 };
     if std::fs::create_dir_all(dir).is_err() {
         return 0;
     }
     let mut waited = Duration::ZERO;
     while waited < MAX_WAIT {
-        if try_claim(dir, reading()) {
+        if try_claim(dir, reading(), tool_use.as_deref()) {
             return 0;
         }
         sleep(POLL);
@@ -181,10 +197,52 @@ pub fn main_from_env() -> Option<i32> {
     Some(run(&mut stdin.lock(), dir.as_deref(), &|| crate::memguard::commit_reading(), &|d| std::thread::sleep(d)))
 }
 
-/// The `hooks` value with the gate: one synchronous `PreToolUse` hook for `Bash`.
+/// Claude Code's `if` filters for the hook (permission-rule syntax, checked by Claude Code on each
+/// subcommand before anything starts), so ordinary commands like `ls` or `git status` never start the
+/// helper. They are wider than [`is_heavy`], which still decides inside the helper; a Claude Code that
+/// predates `if` ignores it and runs the helper for every command, as before.
+pub fn heavy_patterns() -> Vec<String> {
+    let mut p = Vec::new();
+    for pm in ["npm", "pnpm", "yarn", "bun"] {
+        for w in ["test", "build", "check", "lint", "e2e", "ci", "coverage"] {
+            p.push(format!("Bash({pm} *{w}*)"));
+        }
+    }
+    for t in [
+        "vitest", "jest", "mocha", "playwright", "cypress", "tsc", "eslint", "webpack", "turbo", "nx", "pytest", "tox", "mypy",
+        "unittest", "gradle", "mvn", "bazel", "msbuild", "xcodebuild",
+    ] {
+        p.push(format!("Bash(*{t}*)"));
+    }
+    for (tool, words) in [
+        ("cargo", &["build", "test", "check", "clippy", "nextest", "run", "bench"][..]),
+        ("go", &["build", "test", "vet"][..]),
+        ("dotnet", &["build", "test", "publish"][..]),
+        ("docker", &["build", "compose"][..]),
+        ("flutter", &["build", "test"][..]),
+        ("swift", &["build", "test"][..]),
+    ] {
+        for w in words {
+            p.push(format!("Bash({tool} {w}*)"));
+        }
+    }
+    for t in ["next", "vite", "astro", "nuxt"] {
+        p.push(format!("Bash(*{t} build*)"));
+    }
+    p.push("Bash(make*)".into());
+    p
+}
+
+/// The `hooks` value with the gate: a synchronous `PreToolUse` hook for `Bash`, one handler per
+/// [`heavy_patterns`] filter (Claude Code runs identical commands once; the helper also ignores a second
+/// call for the same tool use).
 pub fn hooks_json(exe: &Path, sh: &StatusShell) -> Result<Value, String> {
     let command = shell::command_line(sh, &shell::command_path(exe), &[FLAG.to_string()])?;
-    Ok(json!({ "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": command, "timeout": HOOK_TIMEOUT_S } ] } ] }))
+    let handlers: Vec<Value> = heavy_patterns()
+        .into_iter()
+        .map(|rule| json!({ "type": "command", "if": rule, "command": command, "timeout": HOOK_TIMEOUT_S }))
+        .collect();
+    Ok(json!({ "PreToolUse": [ { "matcher": "Bash", "hooks": handlers } ] }))
 }
 
 /// Two `hooks` values together: per event, the groups of both.
@@ -277,6 +335,40 @@ mod tests {
         assert_eq!(run(&mut &heavy[..], Some(&dir), &short, &sleep), 0);
         assert_eq!(slept.get(), (MAX_WAIT.as_secs() / POLL.as_secs()) as u32);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_second_helper_for_the_same_tool_use_goes_at_once() {
+        let dir = std::env::temp_dir().join(format!("gk-gate-dup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let slept = Cell::new(0u32);
+        let sleep = |_d: Duration| slept.set(slept.get() + 1);
+        let plenty = || Some((20 * GIB, 40 * GIB));
+        let call = br#"{"tool_name":"Bash","tool_use_id":"toolu_1","tool_input":{"command":"npm test && tsc"}}"#;
+        assert_eq!(run(&mut &call[..], Some(&dir), &plenty, &sleep), 0);
+        // Same tool use (two `if` filters matched): no spacing wait.
+        assert_eq!(run(&mut &call[..], Some(&dir), &plenty, &sleep), 0);
+        assert_eq!(slept.get(), 0);
+        // Another heavy command right after: spaced.
+        let other = br#"{"tool_name":"Bash","tool_use_id":"toolu_2","tool_input":{"command":"npm test"}}"#;
+        let _ = run(&mut &other[..], Some(&dir), &plenty, &sleep);
+        assert!(slept.get() > 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn hook_runs_only_for_heavy_command_families() {
+        let sh = StatusShell::Sh;
+        let v = hooks_json(Path::new("/opt/gk/gridkeeper"), &sh).unwrap();
+        let handlers = v["PreToolUse"][0]["hooks"].as_array().unwrap();
+        assert_eq!(handlers.len(), heavy_patterns().len());
+        let first = handlers[0]["command"].as_str().unwrap();
+        for h in handlers {
+            assert_eq!(h["command"].as_str().unwrap(), first, "identical commands: Claude Code runs one");
+            let rule = h["if"].as_str().unwrap();
+            assert!(rule.starts_with("Bash(") && rule.ends_with(')'), "{rule}");
+        }
+        assert!(heavy_patterns().contains(&"Bash(npm *test*)".to_string()));
     }
 
     #[test]
