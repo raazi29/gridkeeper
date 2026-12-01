@@ -530,3 +530,22 @@ These are short architecture decision records (ADRs). Each one gives the context
 - **Claude Remote Control.** It shows a local session elsewhere, and the session still runs on this machine.
 
 **Consequences.** The memory leaves the laptop, and remote agents survive crashes and sleep. Accounts, the cost meter, Claude hooks, git status and the changes view read this machine's files, so they do not apply to remote panes; Settings says so. tmux's mouse mode means text selection needs Shift in those panes. Not verified against a real server in this change: script generation, quoting (also run through bash), argument building and check parsing are tested.
+
+## ADR-027: Auto-continue: agents resume their work after a crash, a freeze, a usage limit or a dropped connection
+
+**Context.** When the app crashed or froze and was closed, the restore brought every pane back with its conversation, but each agent then sat idle at its prompt. Work stopped until the user noticed and typed "continue" into every pane. The same happened when an agent itself crashed (exit 0xC0000409 at low memory, seen in the logs), when a remote connection dropped, and when Claude Code or Codex stopped at a usage limit. That last case is the most common for subscription users.
+
+**Decision.** `src-tauri/src/run_marker.rs`, `src/actions/autoContinue.ts`:
+- **Unclean exit.** A marker file (`running.marker` in the data folder) is written at startup and removed by the normal quit path (`AppCtx::shutdown`). `app_info.previousRunUnclean` reports whether it was still there.
+- **Working journal.** The frontend keeps the ids of the panes whose attention state is *working* in localStorage, rewritten at most twice a second while that set changes. After an unclean exit, the Claude and Codex panes that the restore restarted and the journal lists are resumed as usual. Each is then told to continue once it is ready: idle or done for 1.5 s after its startup output, within 2 minutes. If it is not ready in time (a sign-in or trust prompt), Gridkeeper types nothing. A toast lists the panes and can cancel for 8 s.
+- **Agent crash** (the app keeps running). Exit codes that mean a crash count: NTSTATUS errors except Ctrl+C (0xC000013A), and SIGABRT, SIGKILL and SIGSEGV. A normal exit, a non-zero exit and anything the user stopped never count. The pane is restarted with its conversation after 3 s, at most 3 times an hour, and told to continue if it was working within the last 90 s.
+- **Remote connection lost.** ssh exits with 255; Gridkeeper reconnects after 5 s, 20 s, 60 s, then every 2 min. tmux kept the agent running.
+- **Usage limit.** When a Claude or Codex pane's turn ends, the last 3 KB of its output are checked for a limit message. Pure `parseLimitReset`, unit-tested, reads "limit reached ∙ resets 3pm", "resets Mon 10am", "resets Dec 5 at 9am", the older "limit reached|<epoch>", and Codex's "try again in 2 hours 13 minutes" or "try again at 3:05 PM". "Continue" is typed 2 minutes after the reset, unless the pane is working again by then. The pane and a toast show the time, and Cancel stops it.
+- **Settings.** Four switches in Settings › Agents › Auto-continue, all on by default and stored per machine.
+
+**Alternatives.**
+- **Keeping agents alive across an app crash** (a separate session host process). This is the real fix for "a crash ends every agent", but it is a large backend change. Remote sessions (ADR-026) already get this through tmux.
+- **Reading transcripts to see what the agent was doing.** Not needed: the agent reads its own conversation on resume.
+- **Typing "continue" without waiting for readiness.** Text typed during startup lands in trust or update prompts.
+
+**Consequences.** Interrupted work resumes without the user. The continue text says what happened and asks the agent to check what is done before repeating anything. The rules are heuristic: a limit message in another wording, or a new Claude Code menu at the limit, is not recognised (nothing happens) or is answered with a typed line. A clean quit never triggers a recovery. Not verified live: the parser, crash codes, restart budget and backoff are unit-tested.

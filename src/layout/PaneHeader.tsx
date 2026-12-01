@@ -7,6 +7,7 @@ import { useShallow } from "zustand/react/shallow";
 import { closeSession, renameSession, startSession, stopSession } from "../actions/sessions";
 import type { SessionId } from "../lib/types";
 import { selectSessionMeta, useApp } from "../store/appStore";
+import { cancelLimitResume, useLimitResumes } from "../actions/autoContinue";
 import { focusTerminal } from "../terminal/registry";
 import { confirmCloseSession, confirmForceStop } from "../actions/commands";
 import { QuickLaunchButton } from "../components/QuickLaunch";
@@ -270,6 +271,7 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
     }),
   );
 
+  const limitResumeAt = useLimitResumes((s) => s.at[sessionId] ?? null);
   // Remote sessions: the server's name (Settings › Remote machines), the host id if it was removed.
   const remoteHost = useApp((s) => {
     const r = meta?.remote;
@@ -420,6 +422,16 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
             {profile && <span className="pane-chip-dot" style={{ background: profile.color }} />}
             <span className="pane-chip-text">{profile?.name ?? t("pane.accountDefault")}</span>
           </span>
+        )}
+        {limitResumeAt != null && (
+          <button
+            type="button"
+            className="pane-chip pane-chip--resume"
+            title={t("autoContinue.chipTitle")}
+            onClick={() => cancelLimitResume(sessionId)}
+          >
+            <span className="pane-chip-text">{t("autoContinue.chip", { time: new Date(limitResumeAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) })}</span>
+          </button>
         )}
         {remoteHost && (
           <span className="pane-chip pane-chip--remote" title={t("pane.remoteTitle", { host: remoteHost, dir: meta.cwd })}>

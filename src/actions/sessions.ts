@@ -113,6 +113,8 @@ const STARTUP_FAIL_WINDOW_MS = 20_000;
 const lastResume = new Map<SessionId, ResumeMode>();
 const retried = new Set<SessionId>();
 const userStopped = new Set<SessionId>();
+/** The last exit of `id` was asked for (Stop / Close / Restart), so nothing may bring it back on its own. */
+export const stoppedByUser = (id: SessionId) => userStopped.has(id);
 /** Sessions that must never be retried automatically (sign-in panes). */
 const noAutoRetry = new Set<SessionId>();
 
@@ -346,7 +348,8 @@ export function renameSession(id: SessionId, name: string) {
 }
 
 /** Called once after state hydration: restart sessions that were marked auto-start. */
-export async function restoreSessions() {
+/** Starts the panes a workspace restore should start; returns their ids. */
+export async function restoreSessions(): Promise<SessionId[]> {
   const { persisted, runtime } = useApp.getState();
   const inGroups = new Set(persisted.workspaces.flatMap((w) => w.groups.flatMap((g) => g.sessionIds)));
   // Terminal panes only: browser panes have no process (their URL reopens when the pane mounts).
@@ -357,4 +360,5 @@ export async function restoreSessions() {
     void startSession(m.id, m.resumeOnRestore);
     await new Promise((r) => setTimeout(r, 120));
   }
+  return toStart.map((m) => m.id);
 }

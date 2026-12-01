@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { loadAccountAgents, refreshAccounts, scanAccounts } from "./actions/accounts";
-import { maybeAutoRetry, restoreSessions } from "./actions/sessions";
+import { maybeAutoRetry, restoreSessions, stoppedByUser } from "./actions/sessions";
+import { installAutoContinue, onUnexpectedExit, recoverAfterUncleanExit } from "./actions/autoContinue";
 import { setupBench } from "./bench";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Shell } from "./components/Shell";
@@ -23,7 +24,9 @@ async function boot() {
     s.setRuntime(info);
     if (info.state.state === "exited") {
       s.updateSessionMeta(info.id, { lastExitCode: info.state.code });
-      maybeAutoRetry(info);
+      // A crash or a dropped remote connection: restart / reconnect (actions/autoContinue.ts). Otherwise the
+      // early-failure retry.
+      if (stoppedByUser(info.id) || !onUnexpectedExit(info)) maybeAutoRetry(info);
     }
   });
   // Low-memory guard: the current level must be known before restored sessions launch (awaited below).
@@ -60,7 +63,10 @@ async function boot() {
     .then((a) => useApp.getState().setAgents(a))
     .catch(() => {});
   await memoryWatch;
-  await restoreSessions();
+  // Before any session starts: keeps the previous run's journal of working agents for the recovery below.
+  installAutoContinue();
+  const started = await restoreSessions();
+  recoverAfterUncleanExit(info?.previousRunUnclean === true, started);
   // Account auto-detection (all agents) once agents are detected and restored sessions are
   // launched: status checks skip accounts with a live session (Claude Code #91708).
   void detected.finally(() => void scanAccounts());

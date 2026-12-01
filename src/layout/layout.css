@@ -685,3 +685,15 @@
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
+
+/* Usage-limit resume scheduled (actions/autoContinue.ts): click cancels. */
+.pane-chip--resume {
+  cursor: pointer;
+  color: var(--warn, var(--accent));
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 45%, transparent);
+  background: transparent;
+  font: inherit;
+}
+.pane-chip--resume:hover {
+  text-decoration: line-through;
+}

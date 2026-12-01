@@ -59,6 +59,7 @@ pub mod pty;
 pub mod redact;
 pub mod remote;
 pub mod replay;
+pub mod run_marker;
 pub mod sandbox;
 pub mod selftest;
 pub mod skills;

@@ -28,6 +28,7 @@ import { RemoteHostsSettings } from "./settings/RemoteHosts";
 import { BrowserSettings } from "../browser/BrowserSettings";
 import { ClaudeHooksSetting, SpendGuardSettings } from "./spend/SpendGuardSettings";
 import { readPrefs as readContextSaverPrefs, writePrefs as writeContextSaverPrefs } from "../actions/contextSaver";
+import { readAutoContinuePrefs, writeAutoContinuePrefs, type AutoContinuePrefs } from "../actions/autoContinue";
 
 type Section = "appearance" | "terminal" | "agents" | "remote" | "keys" | "interface" | "notifications";
 const SECTIONS: { id: Section; label: MessageKey }[] = [
@@ -344,6 +345,7 @@ function AgentsSection() {
           </Field>
         );
       })}
+      <AutoContinueSetting />
       <CostMeterSetting />
       <ContextSaverSetting />
       <ClaudeHooksSetting />
@@ -367,6 +369,25 @@ function CostMeterSetting() {
         label={t("settings.agents.costMeterLabel")}
         hint={t.rich("settings.agents.costMeterDisclosure", { code: (c) => <code>{c}</code> })}
       />
+    </div>
+  );
+}
+
+/** Auto-continue (per machine): agents pick their work back up after a crash, a usage limit or a dropped connection. */
+function AutoContinueSetting() {
+  const t = useT();
+  const [prefs, setPrefs] = useState(readAutoContinuePrefs);
+  const update = (p: AutoContinuePrefs) => {
+    setPrefs(p);
+    writeAutoContinuePrefs(p);
+  };
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.autoContinue")}</div>
+      <Toggle checked={prefs.afterCrash} onChange={(v) => update({ ...prefs, afterCrash: v })} label={t("settings.agents.autoContinueCrash")} hint={t("settings.agents.autoContinueCrashHint")} />
+      <Toggle checked={prefs.restartCrashed} onChange={(v) => update({ ...prefs, restartCrashed: v })} label={t("settings.agents.autoContinueRestart")} hint={t("settings.agents.autoContinueRestartHint")} />
+      <Toggle checked={prefs.afterLimit} onChange={(v) => update({ ...prefs, afterLimit: v })} label={t("settings.agents.autoContinueLimit")} hint={t("settings.agents.autoContinueLimitHint")} />
+      <Toggle checked={prefs.reconnectRemote} onChange={(v) => update({ ...prefs, reconnectRemote: v })} label={t("settings.agents.autoContinueReconnect")} hint={t("settings.agents.autoContinueReconnectHint")} />
     </div>
   );
 }

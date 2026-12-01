@@ -16,6 +16,8 @@ pub struct AppInfo {
     pub sandbox: Option<String>,
     /// "windows" | "macos" | "linux".
     pub os: &'static str,
+    /// The previous run ended without a normal quit (crash, kill, power loss): see `run_marker`.
+    pub previous_run_unclean: bool,
 }
 
 #[tauri::command]
@@ -36,6 +38,7 @@ pub fn app_info() -> AppInfo {
         bench_scripts_dir,
         sandbox: crate::sandbox::name().map(str::to_string),
         os: crate::platform::os(),
+        previous_run_unclean: crate::run_marker::previous_run_unclean(),
     }
 }
 

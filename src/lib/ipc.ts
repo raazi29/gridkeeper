@@ -79,6 +79,8 @@ export interface AppInfo {
   benchScriptsDir: string | null;
   /** GRIDKEEPER_SANDBOX name when this is an isolated test instance (own data folder, no single-instance lock). */
   sandbox: string | null;
+  /** The previous run ended without a normal quit (crash, kill, power loss): src-tauri/src/run_marker.rs. */
+  previousRunUnclean?: boolean;
 }
 
 export const ipc = {
