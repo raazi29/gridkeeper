@@ -417,6 +417,8 @@ export interface Settings {
   worktreeEnvCopy?: boolean;
   /** Panes in a worktree get their own PORT, 3100-3899 (default on). */
   devPorts?: boolean;
+  /** Snapshot each agent turn: review (files, new dependencies, possible keys) and undo (default on). */
+  turnLedger?: boolean;
 }
 
 /** A machine sessions can run on over SSH (a VPS, an Oracle Cloud free VM, a home server). */
@@ -582,6 +584,31 @@ export interface SessionMeta {
   devPort?: number | null;
 }
 
+/** A folder's state at one moment, as a git tree (src-tauri/src/turns.rs). */
+export interface TurnSnapshot {
+  root: string;
+  common: string;
+  tree: string;
+  head: string | null;
+  branch: string | null;
+  skipped: number;
+  at: number;
+}
+
+export interface TurnReview {
+  files: { status: string; path: string }[];
+  depsAdded: string[];
+  secrets: { path: string; line: number; kind: string }[];
+}
+
+export interface TurnUndoResult {
+  restored: number;
+  removed: number;
+  skipped: string[];
+  failed: string[];
+  backup: TurnSnapshot;
+}
+
 /** A Claude background session (claude agents --json --all). */
 export interface BgSession {
   id: string;
@@ -659,6 +686,7 @@ export const DEFAULT_SETTINGS: Settings = {
   heavyGate: true,
   worktreeEnvCopy: true,
   devPorts: true,
+  turnLedger: true,
 };
 
 // ---- Mission (shared task board file) ------------------------------------------------------------

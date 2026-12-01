@@ -37,6 +37,7 @@ pub mod claude_bg;
 pub mod remote_tests;
 pub mod worktree_env;
 pub mod page_errors;
+pub mod turns;
 pub mod accounts;
 pub mod agent_browser;
 pub mod adapters;
@@ -255,6 +256,10 @@ pub fn run() {
             claude_bg::claude_bg_list,
             claude_bg::claude_bg_stop,
             page_errors::browser_page_errors,
+            turns::turn_snapshot,
+            turns::turn_review,
+            turns::turn_undo,
+            turns::turn_available,
             phone::phone_alerts_get,
             phone::phone_alerts_set,
             phone::phone_alerts_new_topic,

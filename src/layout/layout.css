@@ -697,3 +697,17 @@
 .pane-chip--resume:hover {
   text-decoration: line-through;
 }
+
+/* Turn ledger (actions/turnLedger.ts): files the last agent turn changed; warn tint on a finding. Click reviews. */
+.pane-chip--turn {
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+}
+.pane-chip--turn:hover {
+  color: var(--accent);
+}
+.pane-chip--turn.is-warn {
+  color: var(--warn, var(--accent));
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 45%, transparent);
+}

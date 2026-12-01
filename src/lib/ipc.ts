@@ -9,6 +9,9 @@ import type {
   AgentAvailability,
   AgentKind,
   BgSession,
+  TurnReview,
+  TurnSnapshot,
+  TurnUndoResult,
   BranchSummary,
   BranchFiles,
   MissionChanged,
@@ -84,13 +87,19 @@ export interface AppInfo {
   previousRunUnclean?: boolean;
 }
 
+/** Called with everything typed into a session (the turn ledger watches for a submitted prompt). */
+export const inputObservers = new Set<(id: SessionId, data: string) => void>();
+
 export const ipc = {
   sessionStart: (spec: SessionSpec) => invoke<SessionInfo>("session_start", { spec }),
   /** Output arrives on `channel` as ArrayBuffer frames (see FRAME_* in types). */
   sessionAttach: (id: SessionId, channel: Channel<ArrayBuffer>) =>
     invoke<SessionInfo>("session_attach", { id, channel }),
   sessionDetach: (id: SessionId) => invoke<void>("session_detach", { id }),
-  sessionWrite: (id: SessionId, data: string) => invoke<void>("session_write", { id, data }),
+  sessionWrite: (id: SessionId, data: string) => {
+    for (const f of inputObservers) f(id, data);
+    return invoke<void>("session_write", { id, data });
+  },
   /** Raw bytes (xterm onBinary). */
   sessionWriteBinary: (id: SessionId, data: number[]) => invoke<void>("session_write_binary", { id, data }),
   sessionResize: (id: SessionId, cols: number, rows: number) =>
@@ -174,6 +183,10 @@ export const ipc = {
   /** App key bindings (canonical combos) that a focused page must hand to the app. */
   browserViewSetShortcuts: (combos: string[]) => invoke<void>("browser_view_set_shortcuts", { combos }),
   browserViewDevtools: (paneId: string) => invoke<void>("browser_view_devtools", { paneId }),
+  // Turn ledger (src-tauri/src/turns.rs): git-tree snapshots of a folder, a turn's review, a three-way undo.
+  turnSnapshot: (cwd: string) => invoke<TurnSnapshot>("turn_snapshot", { cwd }),
+  turnReview: (from: TurnSnapshot, to: TurnSnapshot) => invoke<TurnReview>("turn_review", { from, to }),
+  turnUndo: (cwd: string, from: TurnSnapshot, to: TurnSnapshot) => invoke<TurnUndoResult>("turn_undo", { cwd, from, to }),
   /** The page's uncaught exceptions and console errors (src-tauri/src/page_errors.rs); `clear` empties them. */
   browserPageErrors: (paneId: string, clear: boolean) => invoke<string[]>("browser_page_errors", { paneId, clear }),
 

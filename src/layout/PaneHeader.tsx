@@ -8,6 +8,7 @@ import { closeSession, renameSession, startSession, stopSession } from "../actio
 import type { SessionId } from "../lib/types";
 import { selectSessionMeta, useApp } from "../store/appStore";
 import { cancelLimitResume, useLimitResumes } from "../actions/autoContinue";
+import { hasFindings, openTurn, useTurns } from "../actions/turnLedger";
 import { focusTerminal } from "../terminal/registry";
 import { confirmCloseSession, confirmForceStop } from "../actions/commands";
 import { QuickLaunchButton } from "../components/QuickLaunch";
@@ -272,6 +273,7 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
   );
 
   const limitResumeAt = useLimitResumes((s) => s.at[sessionId] ?? null);
+  const lastTurn = useTurns((s) => s.byPane[sessionId]?.slice(-1)[0]);
   // Remote sessions: the server's name (Settings › Remote machines), the host id if it was removed.
   const remoteHost = useApp((s) => {
     const r = meta?.remote;
@@ -422,6 +424,16 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
             {profile && <span className="pane-chip-dot" style={{ background: profile.color }} />}
             <span className="pane-chip-text">{profile?.name ?? t("pane.accountDefault")}</span>
           </span>
+        )}
+        {lastTurn && !lastTurn.undone && (
+          <button
+            type="button"
+            className={`pane-chip pane-chip--turn${hasFindings(lastTurn) ? " is-warn" : ""}`}
+            title={t("turns.chipTitle", { count: lastTurn.review.files.length })}
+            onClick={() => openTurn(lastTurn.id)}
+          >
+            <span className="pane-chip-text">±{lastTurn.review.files.length}</span>
+          </button>
         )}
         {limitResumeAt != null && (
           <button

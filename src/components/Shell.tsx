@@ -2,6 +2,7 @@
 // Every group of every workspace visited this run keeps its <GroupGrid> mounted (display:none when
 // inactive) so terminals keep their state across workspace / group switches.
 
+import { TurnHost } from "./turns/TurnDialog";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { installFocusTracking } from "../actions/commands";
@@ -105,6 +106,7 @@ export function Shell() {
       <CommandPalette />
       <DialogHost />
       <TestRunHost />
+      <TurnHost />
       <MergeHost />
       <ConfirmDialog />
       <Toasts />

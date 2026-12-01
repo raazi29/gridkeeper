@@ -392,11 +392,13 @@ function AppBuildingSetting() {
   const t = useT();
   const [ports, setPorts] = useSetting("devPorts");
   const [envCopy, setEnvCopy] = useSetting("worktreeEnvCopy");
+  const [turns, setTurns] = useSetting("turnLedger");
   return (
     <div className="cost-meter-setting">
       <div className="micro-label">{t("settings.agents.appBuilding")}</div>
       <Toggle checked={ports !== false} onChange={setPorts} label={t("settings.agents.devPortsLabel")} hint={t("settings.agents.devPortsHint")} />
       <Toggle checked={envCopy !== false} onChange={setEnvCopy} label={t("settings.agents.envCopyLabel")} hint={t("settings.agents.envCopyHint")} />
+      <Toggle checked={turns !== false} onChange={setTurns} label={t("settings.agents.turnLedgerLabel")} hint={t("settings.agents.turnLedgerHint")} />
     </div>
   );
 }

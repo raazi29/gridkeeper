@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { loadAccountAgents, refreshAccounts, scanAccounts } from "./actions/accounts";
 import { maybeAutoRetry, restoreSessions, stoppedByUser } from "./actions/sessions";
+import { installTurnLedger } from "./actions/turnLedger";
 import { installAutoContinue, onUnexpectedExit, recoverAfterUncleanExit } from "./actions/autoContinue";
 import { setupBench } from "./bench";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -65,6 +66,7 @@ async function boot() {
   await memoryWatch;
   // Before any session starts: keeps the previous run's journal of working agents for the recovery below.
   installAutoContinue();
+  installTurnLedger();
   const started = await restoreSessions();
   recoverAfterUncleanExit(info?.previousRunUnclean === true, started);
   // Account auto-detection (all agents) once agents are detected and restored sessions are

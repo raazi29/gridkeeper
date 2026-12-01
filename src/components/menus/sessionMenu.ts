@@ -24,6 +24,7 @@ import { clearSession, copyOutput, disconnectSession, hideView, restartSession, 
 import { BUILTIN_ROLES, isBuiltinRole, roleInfo } from "../../lib/roles";
 import type { AgentKind, ResumeMode, SessionId } from "../../lib/types";
 import { sendPageErrors } from "../../actions/pageErrors";
+import { lastTurn, openTurn } from "../../actions/turnLedger";
 import { findGroupOf, isLive, useApp } from "../../store/appStore";
 import { useFind } from "../../store/findStore";
 import { requestRename } from "../../store/renameRequest";
@@ -71,6 +72,8 @@ export interface SessionMenuState {
   remote?: boolean;
   /** Claude background mode: the agent outlives the pane's process. */
   background?: boolean;
+  /** The id of the pane's last recorded agent turn (turn ledger), if any. */
+  lastTurnId?: string | null;
 }
 
 export function sessionMenuState(id: SessionId): SessionMenuState {
@@ -82,6 +85,7 @@ export function sessionMenuState(id: SessionId): SessionMenuState {
     exists: !!meta,
     remote: !!meta?.remote,
     background: !!meta?.background && meta.agent === "claude" && !meta.remote,
+    lastTurnId: lastTurn(id)?.id ?? null,
     isBrowser: isBrowserMeta(meta),
     ports: (usePorts.getState().bySession[id] ?? []).map((p) => p.port),
     name: meta?.name ?? t("command.sessionFallbackName"),
@@ -278,6 +282,10 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
         { label: t("menu.session.compact"), onSelect: () => void compactNow(id) },
       ],
     });
+  }
+  if (st.lastTurnId) {
+    const turnId = st.lastTurnId;
+    items.push({ label: t("menu.session.reviewTurn"), onSelect: () => openTurn(turnId) });
   }
   if (st.live) {
     items.push(

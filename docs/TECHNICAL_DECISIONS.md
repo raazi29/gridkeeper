@@ -607,3 +607,29 @@ The user also asked that nothing add load to the machine.
 **Consequences.** Parallel agents can run their apps side by side, each worktree starts with its environment files, and preview errors reach the agent in one click. The limits: `PORT` only helps servers that read it. Page errors need the native browser view, so they are Windows only, and other platforms report none. The agent receives the errors as text it can act on, not as a stack trace with source maps. Verified: unit tests for port choice, file selection (a real git repository and worktree) and the error parsing and routing. The DevTools subscription compiles but has not been tried in the live app.
 
 **Load audit (same change).** The one part of this branch that ran per action was the heavy-command gate: Claude Code started the helper (through a shell) for every Bash command. Its hook now carries Claude Code's `if` filters (permission-rule syntax, one handler per command family: `Bash(npm *test*)`, `Bash(*vitest*)`, `Bash(cargo build*)` and so on). Claude Code checks them on each subcommand before anything starts, so `ls` or `git status` start nothing. This was checked with Claude Code 2.1.333 and a blocking test hook: `echo` did not trigger it, while `cd . && npm test` and `npx vitest --version` did, once each. Claude Code runs identical commands once, and the helper also lets a second call for the same `tool_use_id` through at once. An older Claude Code ignores `if` and behaves as before. Everything else added on this branch runs on events (pane start, worktree creation, a click) or rides on timers that already existed (the 5 s memory reading, the ports list).
+
+## ADR-031: Turn ledger: review and undo every agent turn, for any agent
+
+**Context.** Only some agent CLIs can rewind their own edits, and none of them knows what the other agents did. When an agent in a parallel team breaks something, the user has to work out by hand which files that turn touched. Three things slip through unseen and are expensive later:
+- a dependency the agent added, where a typo can pull in a look-alike package;
+- a key pasted into source;
+- a file that another agent was changing at the same time.
+
+**Decision.** `src-tauri/src/turns.rs`, `src/actions/turnLedger.ts`, `src/components/turns/TurnDialog.tsx`. On by default; Settings › Agents › Building apps.
+- **Turn boundaries.** A turn opens when a line is submitted to a local agent pane (Enter, or a line Gridkeeper types), unless one is already open. Output alone never opens one, so restoring many panes at boot snapshots nothing. The turn closes when the pane goes done, idle or error after working, or exits; a permission prompt in between does not close it. A turn with no work within 90 s is dropped.
+- **Snapshot.** The folder's state becomes a git tree object, built through a temporary index seeded from the real one so unchanged files are not re-read. Nothing changes: no commit, no ref, no working tree, no real index, no HEAD. It includes tracked files plus untracked, not-ignored files up to 1 MiB each, 500 files and 20 MiB in all. Larger ones are left out and never touched by an undo. One snapshot runs at a time app-wide, none while memory is critically low, and each git call has a 20 s limit. Measured on this repository (3 big untracked videos skipped): about 0.5 s per snapshot, off the UI thread.
+- **Review.** It lists the files changed. It names dependencies added to package.json, requirements*.txt, Cargo.toml or go.mod. It flags lines that look like credentials: known token formats (Anthropic, OpenAI, GitHub, AWS, Slack, Google, Stripe, private keys), or a secret-named key assigned a long, varied literal, with placeholders and env references excluded. Only the place is shown, never the value. It also lists files that another pane's turn in the same repository changed in the last 2 hours. A toast appears only on a finding. Every turn shows a `±N` chip in the pane header, and the pane menu has "Review last turn…".
+- **Undo (three-way).** Each file the turn changed goes back to its state before the turn, only while it still has the content the turn left. Anything changed since is skipped and listed. A file the turn created is removed only if it is newer than the turn's start. Restores are written through a temporary index (`read-tree` + `checkout-index`), so the staged state is untouched. The state before the undo becomes a snapshot that Redo uses.
+- **Refusals and notes.** Undo is refused after a branch switch, and while any agent is working in that folder. Commits made in the turn stay, and the confirm dialog says so. After the undo, the agent is told what was undone, if it is waiting for input.
+
+**Alternatives.**
+- **Commits on a hidden branch per turn.** They pollute refs and need an identity.
+- **`git stash create`.** It misses untracked files.
+- **A file watcher.** That is constant work, while this costs two snapshots per turn.
+- **Restoring the whole tree.** It would throw away the user's edits made after the turn.
+
+**Consequences.** Any agent's turn can be reviewed and undone without that agent's cooperation, and three classes of mistakes surface while they are cheap. The limits:
+- Snapshots are unreferenced trees, so git's normal pruning can remove them after two weeks; undo then reports that.
+- Turns are kept in memory only, the last 5 per pane.
+- The secret check is a heuristic.
+- Tested against a real repository: a file modified, created and deleted in the turn; a file changed after the turn (left alone); a big untracked file and an ignored file (untouched); the staged state (identical); CRLF with `autocrlf` off and on (byte-exact); a branch switch (refused). The frontend triggers are unit-tested, but nothing has been tried in the live app.
