@@ -109,12 +109,19 @@ const memoryCritical = () => useMemGuard.getState().status?.level === "critical"
 
 const underSlowRoot = (cwd: string) => [...slowRoots].some((r) => (norm(cwd) + "/").startsWith(r + "/"));
 
-/** Snapshot, and stop recording a folder whose snapshots take longer than SLOW_MS. */
+/** Snapshot, and stop recording a folder whose snapshots take longer than SLOW_MS. The time is measured in Rust
+ *  after the app-wide lock, so many panes submitting at once never mark a healthy folder slow. A snapshot that
+ *  fails after SLOW_MS (git's 20 s limit) marks the folder too, so it is not retried on every turn. */
 async function timedSnapshot(cwd: string): Promise<TurnSnapshot> {
   const started = Date.now();
-  const s = await ipc.turnSnapshot(cwd);
-  if (Date.now() - started > SLOW_MS) slowRoots.add(norm(s.root));
-  return s;
+  try {
+    const s = await ipc.turnSnapshot(cwd);
+    if ((s.ms ?? 0) > SLOW_MS) slowRoots.add(norm(s.root));
+    return s;
+  } catch (e) {
+    if (Date.now() - started > SLOW_MS) slowRoots.add(norm(cwd));
+    throw e;
+  }
 }
 
 /** A pane that is waiting at its prompt: typing a line there starts a new request, never answers a question (pure over state). */
@@ -241,7 +248,8 @@ export async function undoTurn(turn: Turn): Promise<void> {
     if (m && readyForInput(m.id)) {
       await ipc.sessionWrite(m.id, t("turns.tellAgent", { restored: res.restored, removed: res.removed, skipped: res.skipped.length }));
       await new Promise((r) => setTimeout(r, 80));
-      await ipc.sessionWrite(m.id, "\r");
+      // Checked again right before Enter: a prompt that appeared meanwhile keeps the line unsent.
+      if (readyForInput(m.id)) await ipc.sessionWrite(m.id, "\r");
     }
   } catch (e) {
     notify("error", t("turns.undoError", { error: errorMessage(e) }));

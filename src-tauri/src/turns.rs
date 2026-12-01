@@ -56,6 +56,9 @@ pub struct Snapshot {
     pub skipped: u32,
     /// ms since the epoch.
     pub at: u64,
+    /// ms the snapshot itself took, not counting the wait for another one to finish.
+    #[serde(default)]
+    pub ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -205,12 +208,16 @@ fn snapshot_locked(cwd: &Path) -> AppResult<Snapshot> {
         branch: opt_line(&root, &["symbolic-ref", "--short", "-q", "HEAD"]),
         skipped,
         at,
+        ms: 0,
     })
 }
 
 pub fn snapshot(cwd: &Path) -> AppResult<Snapshot> {
     let _one = ONE_AT_A_TIME.lock();
-    snapshot_locked(cwd)
+    let started = std::time::Instant::now();
+    let mut s = snapshot_locked(cwd)?;
+    s.ms = started.elapsed().as_millis() as u64;
+    Ok(s)
 }
 
 fn changes(root: &Path, from: &str, to: &str) -> AppResult<Vec<TurnFile>> {

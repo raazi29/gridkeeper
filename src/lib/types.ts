@@ -593,6 +593,8 @@ export interface TurnSnapshot {
   branch: string | null;
   skipped: number;
   at: number;
+  /** ms the snapshot itself took (not the wait for another snapshot). */
+  ms?: number;
 }
 
 export interface TurnReview {

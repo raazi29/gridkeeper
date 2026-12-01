@@ -82,8 +82,17 @@ export async function sendPageErrors(paneId: SessionId): Promise<void> {
     confirmLabel: t("pageErrors.confirm"),
   });
   if (!ok) return;
+  // The dialog can stay open for a while: the agent may have reached a question meanwhile.
+  if (!readyForInput(target)) {
+    notify("warn", t("pageErrors.notReady"));
+    return;
+  }
   await ipc.sessionWrite(target, text);
   await new Promise((r) => setTimeout(r, 80));
+  if (!readyForInput(target)) {
+    notify("warn", t("pageErrors.notReady"));
+    return;
+  }
   await ipc.sessionWrite(target, "\r");
   await ipc.browserPageErrors(paneId, true).catch(() => {});
   notify("info", t("pageErrors.sent", { count: errors.length, name }), 4000);
