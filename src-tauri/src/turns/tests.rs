@@ -138,3 +138,34 @@ fn snapshot_cost() {
         eprintln!("snapshot {i}: {:?} (tree {}, skipped {})", t.elapsed(), &s.tree[..10], s.skipped);
     }
 }
+
+#[test]
+fn works_in_a_linked_worktree() {
+    let (t, r) = repo();
+    let wt = t.path().join("wt");
+    git_ok(&r, &["worktree", "add", "-q", "-b", "feat", &wt.to_string_lossy()]);
+    let main = snapshot(&r).unwrap();
+    let from = snapshot(&wt).unwrap();
+    assert_eq!(main.common, from.common, "one repository");
+    assert_ne!(main.root, from.root, "two checkouts");
+    assert_eq!(from.branch.as_deref(), Some("feat"));
+    std::fs::write(wt.join("src/edit.ts"), "worktree\n").unwrap();
+    let to = snapshot(&wt).unwrap();
+    let res = undo(&wt, &from, &to).unwrap();
+    assert_eq!(res.restored, 1);
+    assert_eq!(std::fs::read_to_string(wt.join("src/edit.ts")).unwrap(), "one\n");
+    assert_eq!(std::fs::read_to_string(r.join("src/edit.ts")).unwrap(), "one\n", "the main checkout is not touched");
+}
+
+/// Manual: false positives of the secret check on a real diff. `git diff main -U0 > d.diff`, then
+/// `GK_DIFF=d.diff cargo test --lib -- --ignored turns::tests::secret_scan_of_a_diff --nocapture`
+#[test]
+#[ignore]
+fn secret_scan_of_a_diff() {
+    let diff = std::fs::read_to_string(std::env::var("GK_DIFF").expect("GK_DIFF")).unwrap();
+    let hits = scan_diff(&diff);
+    eprintln!("lines: {}, hits: {}", diff.lines().count(), hits.len());
+    for h in &hits {
+        eprintln!("  {}:{} {}", h.path, h.line, h.kind);
+    }
+}
