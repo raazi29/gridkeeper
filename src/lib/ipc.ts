@@ -97,7 +97,13 @@ export const ipc = {
     invoke<SessionInfo>("session_attach", { id, channel }),
   sessionDetach: (id: SessionId) => invoke<void>("session_detach", { id }),
   sessionWrite: (id: SessionId, data: string) => {
-    for (const f of inputObservers) f(id, data);
+    for (const f of inputObservers) {
+      try {
+        f(id, data);
+      } catch {
+        /* an observer must never cost a keystroke */
+      }
+    }
     return invoke<void>("session_write", { id, data });
   },
   /** Raw bytes (xterm onBinary). */

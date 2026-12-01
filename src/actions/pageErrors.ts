@@ -10,6 +10,7 @@ import { findGroupOf, isLive, useApp } from "../store/appStore";
 import { usePorts } from "../store/ports";
 import { confirmDialog } from "../store/uiStore";
 import { notify } from "./notify";
+import { readyForInput } from "./turnLedger";
 
 const AGENTS: AgentKind[] = ["claude", "codex", "generic"];
 
@@ -65,6 +66,11 @@ export async function sendPageErrors(paneId: SessionId): Promise<void> {
   const target = agentFor(paneId, url, st.persisted.sessions, (id) => isLive(useApp.getState().runtime[id]), usePorts.getState().bySession, findGroupOf(paneId)?.group.sessionIds ?? []);
   if (!target) {
     notify("warn", t("pageErrors.noAgent"));
+    return;
+  }
+  // Only into a prompt that is waiting for a new request: Enter would answer a permission question.
+  if (!readyForInput(target)) {
+    notify("warn", t("pageErrors.notReady"));
     return;
   }
   const text = errorsMessage(url, errors);

@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "代理上一轮修改的文件：{count}。点击查看或撤销。",
   "menu.session.reviewTurn": "查看上一轮…",
   "settings.agents.turnLedgerLabel": "记录代理的每一轮（查看与撤销）",
-  "settings.agents.turnLedgerHint": "向代理发送提示时，Gridkeeper 会给它的文件夹拍一个 git 快照，这一轮结束时再拍一个。你可以看到改了什么，在出现新依赖、疑似密钥或另一个代理也改过的文件时收到提醒，并能为任何代理撤销这一轮。需要 git 文件夹；内存严重不足时跳过。"
+  "settings.agents.turnLedgerHint": "向代理发送提示时，Gridkeeper 会给它的文件夹拍一个 git 快照，这一轮结束时再拍一个。你可以看到改了什么，在出现新依赖、疑似密钥或另一个代理也改过的文件时收到提醒，并能为任何代理撤销这一轮。需要 git 文件夹；内存严重不足时跳过。",
+  "pageErrors.notReady": "代理正在工作或正在回答问题。等它回到输入提示后再发送错误。",
+  "turns.sharedNote": "这一轮期间 {names} 也在此文件夹中工作，因此这些修改可能包含它的修改。",
+  "turns.prev": "上一轮",
+  "turns.next": "下一轮"
 }

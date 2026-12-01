@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "Fichiers modifiés par le dernier tour de l’agent : {count}. Clique pour examiner ou annuler.",
   "menu.session.reviewTurn": "Examiner le dernier tour…",
   "settings.agents.turnLedgerLabel": "Enregistrer chaque tour des agents (examen et annulation)",
-  "settings.agents.turnLedgerHint": "Quand tu envoies un prompt à un agent, Gridkeeper prend un instantané git de son dossier, puis un autre à la fin du tour. Tu vois ce qui a changé, tu es averti des nouvelles dépendances, des clés possibles ou des fichiers aussi modifiés par un autre agent, et tu peux annuler le tour pour n’importe quel agent. Nécessite un dossier git ; suspendu quand la mémoire est critique."
+  "settings.agents.turnLedgerHint": "Quand tu envoies un prompt à un agent, Gridkeeper prend un instantané git de son dossier, puis un autre à la fin du tour. Tu vois ce qui a changé, tu es averti des nouvelles dépendances, des clés possibles ou des fichiers aussi modifiés par un autre agent, et tu peux annuler le tour pour n’importe quel agent. Nécessite un dossier git ; suspendu quand la mémoire est critique.",
+  "pageErrors.notReady": "L’agent est occupé ou répond à une question. Envoie les erreurs quand il est revenu à son invite.",
+  "turns.sharedNote": "{names} a aussi travaillé dans ce dossier pendant le tour : ces modifications peuvent inclure les siennes.",
+  "turns.prev": "Tour précédent",
+  "turns.next": "Tour suivant"
 }

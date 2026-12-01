@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "Files changed by the last agent turn: {count}. Click to review or undo.",
   "menu.session.reviewTurn": "Review last turn…",
   "settings.agents.turnLedgerLabel": "Record each agent turn (review and undo)",
-  "settings.agents.turnLedgerHint": "When you submit a prompt to an agent, Gridkeeper takes a git snapshot of its folder, and another when the turn ends. You can then see what changed, get a warning for new dependencies, possible keys or files another agent also changed, and undo the turn for any agent. Needs a git folder; skipped while memory is critically low."
+  "settings.agents.turnLedgerHint": "When you submit a prompt to an agent, Gridkeeper takes a git snapshot of its folder, and another when the turn ends. You can then see what changed, get a warning for new dependencies, possible keys or files another agent also changed, and undo the turn for any agent. Needs a git folder; skipped while memory is critically low.",
+  "pageErrors.notReady": "The agent is busy or answering a question. Send the errors when it is back at its prompt.",
+  "turns.sharedNote": "{names} also worked in this folder during the turn, so these changes may include theirs.",
+  "turns.prev": "Earlier turn",
+  "turns.next": "Later turn"
 }

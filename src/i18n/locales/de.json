@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "Vom letzten Agenten-Durchgang geänderte Dateien: {count}. Klicken zum Ansehen oder Rückgängigmachen.",
   "menu.session.reviewTurn": "Letzten Durchgang ansehen…",
   "settings.agents.turnLedgerLabel": "Jeden Agenten-Durchgang festhalten (Ansicht und Rückgängig)",
-  "settings.agents.turnLedgerHint": "Wenn du einem Agenten einen Prompt sendest, macht Gridkeeper einen git-Schnappschuss seines Ordners und einen weiteren am Ende des Durchgangs. So siehst du, was sich geändert hat, wirst bei neuen Abhängigkeiten, möglichen Schlüsseln oder von einem anderen Agenten ebenfalls geänderten Dateien gewarnt und kannst den Durchgang bei jedem Agenten rückgängig machen. Braucht einen git-Ordner; ausgesetzt, solange der Speicher kritisch knapp ist."
+  "settings.agents.turnLedgerHint": "Wenn du einem Agenten einen Prompt sendest, macht Gridkeeper einen git-Schnappschuss seines Ordners und einen weiteren am Ende des Durchgangs. So siehst du, was sich geändert hat, wirst bei neuen Abhängigkeiten, möglichen Schlüsseln oder von einem anderen Agenten ebenfalls geänderten Dateien gewarnt und kannst den Durchgang bei jedem Agenten rückgängig machen. Braucht einen git-Ordner; ausgesetzt, solange der Speicher kritisch knapp ist.",
+  "pageErrors.notReady": "Der Agent arbeitet gerade oder beantwortet eine Frage. Sende die Fehler, wenn er wieder an seiner Eingabe steht.",
+  "turns.sharedNote": "{names} hat während des Durchgangs ebenfalls in diesem Ordner gearbeitet; diese Änderungen können also auch von dort stammen.",
+  "turns.prev": "Früherer Durchgang",
+  "turns.next": "Späterer Durchgang"
 }

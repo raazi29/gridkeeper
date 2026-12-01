@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "Ajanın son turunda değişen dosyalar: {count}. İncelemek veya geri almak için tıklayın.",
   "menu.session.reviewTurn": "Son turu incele…",
   "settings.agents.turnLedgerLabel": "Her ajan turunu kaydet (inceleme ve geri alma)",
-  "settings.agents.turnLedgerHint": "Bir ajana prompt gönderdiğinizde Gridkeeper klasörünün git anlık görüntüsünü alır, tur bitince bir tane daha. Neyin değiştiğini görür, yeni bağımlılıklar, olası anahtarlar veya başka bir ajanın da değiştirdiği dosyalar için uyarı alır ve turu her ajan için geri alabilirsiniz. Git klasörü gerekir; bellek kritik düzeydeyken atlanır."
+  "settings.agents.turnLedgerHint": "Bir ajana prompt gönderdiğinizde Gridkeeper klasörünün git anlık görüntüsünü alır, tur bitince bir tane daha. Neyin değiştiğini görür, yeni bağımlılıklar, olası anahtarlar veya başka bir ajanın da değiştirdiği dosyalar için uyarı alır ve turu her ajan için geri alabilirsiniz. Git klasörü gerekir; bellek kritik düzeydeyken atlanır.",
+  "pageErrors.notReady": "Ajan meşgul ya da bir soruyu yanıtlıyor. Hataları istemine döndüğünde gönderin.",
+  "turns.sharedNote": "{names} da tur sırasında bu klasörde çalıştı; bu değişiklikler onunkileri de içerebilir.",
+  "turns.prev": "Önceki tur",
+  "turns.next": "Sonraki tur"
 }

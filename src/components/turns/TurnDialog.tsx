@@ -2,7 +2,7 @@
 // lines that look like keys and files another agent also changed, with Undo / Redo.
 
 import { useT } from "../../i18n";
-import { closeTurnView, findTurn, redoTurn, undoBlocker, undoTurn, useTurns } from "../../actions/turnLedger";
+import { closeTurnView, findTurn, openTurn, redoTurn, undoBlocker, undoTurn, useTurns } from "../../actions/turnLedger";
 import { useApp } from "../../store/appStore";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
@@ -13,14 +13,23 @@ const STATUS: Record<string, string> = { A: "+", M: "~", D: "−", T: "~" };
 export function TurnDialog({ turnId }: { turnId: string }) {
   const t = useT();
   // Re-render on ledger changes (undo / redo).
-  useTurns((s) => s.byPane);
+  const byPane = useTurns((s) => s.byPane);
   const turn = findTurn(turnId);
   const name = useApp((s) => s.persisted.sessions.find((m) => m.id === turn?.paneId)?.name ?? "");
   if (!turn) return null;
   const { review, overlaps } = turn;
   const blocker = undoBlocker(turn);
+  // A task can span several turns (a prompt answered in between): the pane's earlier ones stay reachable.
+  const list = byPane[turn.paneId] ?? [];
+  const at = list.findIndex((x) => x.id === turn.id);
   const footer = (
     <>
+      <Button disabled={at <= 0} onClick={() => openTurn(list[at - 1].id)}>
+        {t("turns.prev")}
+      </Button>
+      <Button disabled={at < 0 || at >= list.length - 1} onClick={() => openTurn(list[at + 1].id)}>
+        {t("turns.next")}
+      </Button>
       {turn.undone ? (
         <Button onClick={() => void redoTurn(turn)}>{t("turns.redo")}</Button>
       ) : (
@@ -37,6 +46,7 @@ export function TurnDialog({ turnId }: { turnId: string }) {
     <Modal title={t("turns.dialogTitle", { name })} onClose={closeTurnView} footer={footer} width={620}>
       <div className="turn-review">
         {turn.undone && <div className="callout">{t("turns.undoneNote")}</div>}
+        {turn.shared && turn.shared.length > 0 && <div className="callout">{t("turns.sharedNote", { names: turn.shared.join(", ") })}</div>}
         {review.secrets.length > 0 && (
           <section className="callout is-error">
             <strong>{t("turns.secretsTitle")}</strong>

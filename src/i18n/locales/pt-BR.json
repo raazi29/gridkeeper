@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "Arquivos alterados no último turno do agente: {count}. Clique para revisar ou desfazer.",
   "menu.session.reviewTurn": "Revisar o último turno…",
   "settings.agents.turnLedgerLabel": "Registrar cada turno dos agentes (revisar e desfazer)",
-  "settings.agents.turnLedgerHint": "Ao enviar um prompt a um agente, o Gridkeeper tira um snapshot git da pasta e outro no fim do turno. Assim você vê o que mudou, recebe um aviso sobre novas dependências, possíveis chaves ou arquivos que outro agente também alterou, e pode desfazer o turno de qualquer agente. Requer uma pasta git; ignorado enquanto a memória está crítica."
+  "settings.agents.turnLedgerHint": "Ao enviar um prompt a um agente, o Gridkeeper tira um snapshot git da pasta e outro no fim do turno. Assim você vê o que mudou, recebe um aviso sobre novas dependências, possíveis chaves ou arquivos que outro agente também alterou, e pode desfazer o turno de qualquer agente. Requer uma pasta git; ignorado enquanto a memória está crítica.",
+  "pageErrors.notReady": "O agente está ocupado ou respondendo a uma pergunta. Envie os erros quando ele voltar ao prompt.",
+  "turns.sharedNote": "{names} também trabalhou nesta pasta durante o turno, então estas alterações podem incluir as dele.",
+  "turns.prev": "Turno anterior",
+  "turns.next": "Próximo turno"
 }

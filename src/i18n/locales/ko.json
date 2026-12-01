@@ -3207,5 +3207,9 @@
   "turns.chipTitle": "에이전트의 마지막 턴에서 변경된 파일: {count}. 클릭하여 검토하거나 되돌리세요.",
   "menu.session.reviewTurn": "마지막 턴 검토…",
   "settings.agents.turnLedgerLabel": "에이전트 턴마다 기록(검토 및 되돌리기)",
-  "settings.agents.turnLedgerHint": "에이전트에 프롬프트를 보내면 Gridkeeper가 폴더의 git 스냅샷을 찍고, 턴이 끝날 때 한 번 더 찍습니다. 무엇이 바뀌었는지 보고, 새 의존성, 키로 보이는 값, 다른 에이전트도 바꾼 파일에 대한 경고를 받으며, 어떤 에이전트든 턴을 되돌릴 수 있습니다. git 폴더가 필요하며, 메모리가 매우 부족한 동안에는 건너뜁니다."
+  "settings.agents.turnLedgerHint": "에이전트에 프롬프트를 보내면 Gridkeeper가 폴더의 git 스냅샷을 찍고, 턴이 끝날 때 한 번 더 찍습니다. 무엇이 바뀌었는지 보고, 새 의존성, 키로 보이는 값, 다른 에이전트도 바꾼 파일에 대한 경고를 받으며, 어떤 에이전트든 턴을 되돌릴 수 있습니다. git 폴더가 필요하며, 메모리가 매우 부족한 동안에는 건너뜁니다.",
+  "pageErrors.notReady": "에이전트가 작업 중이거나 질문에 답하는 중입니다. 프롬프트로 돌아오면 오류를 보내세요.",
+  "turns.sharedNote": "이 턴 동안 {names}도 이 폴더에서 작업했으므로, 이 변경에는 그쪽 변경도 섞여 있을 수 있습니다.",
+  "turns.prev": "이전 턴",
+  "turns.next": "다음 턴"
 }

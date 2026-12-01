@@ -13,7 +13,7 @@ import { t } from "../i18n";
 import { errorMessage, inputObservers, ipc } from "../lib/ipc";
 import type { AgentKind, SessionId, SessionMeta, TurnReview, TurnSnapshot, TurnUndoResult } from "../lib/types";
 import { isLive, useApp } from "../store/appStore";
-import { useAttention } from "../store/attention";
+import { hookWaitReason, useAttention } from "../store/attention";
 import { useMemGuard } from "../store/memguard";
 import { actionToast, confirmDialog } from "../store/uiStore";
 import { notify } from "./notify";
@@ -34,15 +34,22 @@ export interface Turn {
   overlaps: { paneId: SessionId; name: string; files: string[] }[];
   /** After an undo: the state just before it and just after it (for a redo). */
   undone?: { before: TurnSnapshot; after: TurnSnapshot };
+  /** Other panes that worked in the same folder during this turn: its changes may include theirs. */
+  shared?: string[];
 }
 
 export const useTurns = create<{ byPane: Record<SessionId, Turn[]>; viewing: string | null }>(() => ({ byPane: {}, viewing: null }));
 
 interface OpenTurn {
   from: Promise<TurnSnapshot | null>;
+  /** Known once the first snapshot is in. */
+  root?: string;
   sawWorking: boolean;
   at: number;
 }
+/** Folders where a snapshot took too long: not recorded again this session. */
+const slowRoots = new Set<string>();
+const SLOW_MS = 5000;
 const open = new Map<SessionId, OpenTurn>();
 let seq = 0;
 
@@ -64,7 +71,8 @@ export function findOverlaps(turn: Pick<Turn, "paneId" | "to" | "review">, all: 
     if (paneId === turn.paneId) continue;
     const shared = new Set<string>();
     for (const o of turns) {
-      if (o.undone || o.to.common !== turn.to.common || now - o.to.at > OVERLAP_WINDOW_MS) continue;
+      // Same checkout: the same files on disk, so not an overlap between branches (see sharedWith).
+      if (o.undone || o.to.common !== turn.to.common || norm(o.to.root) === norm(turn.to.root) || now - o.to.at > OVERLAP_WINDOW_MS) continue;
       for (const f of o.review.files) if (mine.has(f.path)) shared.add(f.path);
     }
     if (shared.size) out.push({ paneId, name: names[paneId] ?? paneId.slice(0, 8), files: [...shared].sort() });
@@ -75,6 +83,21 @@ export function findOverlaps(turn: Pick<Turn, "paneId" | "to" | "review">, all: 
 /** A path for comparison: forward slashes, lower case, no trailing slash (pure). */
 export const norm = (p: string): string => p.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
+/**
+ * Other panes that worked in the same checkout while this turn ran (pure): a snapshot is of the folder, so the
+ * turn's changes may include theirs. `openRoots` = panes with a turn still open, by root.
+ */
+export function sharedWith(turn: Pick<Turn, "paneId" | "from" | "to">, all: Record<SessionId, Turn[]>, openRoots: [SessionId, string][], names: Record<SessionId, string>): string[] {
+  const root = norm(turn.to.root);
+  const ids = new Set<SessionId>();
+  for (const [paneId, turns] of Object.entries(all)) {
+    if (paneId === turn.paneId) continue;
+    if (turns.some((o) => norm(o.to.root) === root && o.from.at < turn.to.at && o.to.at > turn.from.at)) ids.add(paneId);
+  }
+  for (const [paneId, r] of openRoots) if (paneId !== turn.paneId && norm(r) === root) ids.add(paneId);
+  return [...ids].map((id) => names[id] ?? id.slice(0, 8)).sort();
+}
+
 /** Whether a turn has something worth a toast (pure). */
 export const hasFindings = (t: Pick<Turn, "review" | "overlaps">): boolean => t.review.depsAdded.length > 0 || t.review.secrets.length > 0 || t.overlaps.length > 0;
 
@@ -84,12 +107,30 @@ const metaOf = (id: SessionId) => useApp.getState().persisted.sessions.find((m) 
 const enabled = () => useApp.getState().persisted.settings.turnLedger !== false;
 const memoryCritical = () => useMemGuard.getState().status?.level === "critical";
 
+const underSlowRoot = (cwd: string) => [...slowRoots].some((r) => (norm(cwd) + "/").startsWith(r + "/"));
+
+/** Snapshot, and stop recording a folder whose snapshots take longer than SLOW_MS. */
+async function timedSnapshot(cwd: string): Promise<TurnSnapshot> {
+  const started = Date.now();
+  const s = await ipc.turnSnapshot(cwd);
+  if (Date.now() - started > SLOW_MS) slowRoots.add(norm(s.root));
+  return s;
+}
+
+/** A pane that is waiting at its prompt: typing a line there starts a new request, never answers a question (pure over state). */
+export function readyForInput(id: SessionId): boolean {
+  const a = useAttention.getState().sessions[id];
+  return isLive(useApp.getState().runtime[id]) && (a?.state === "idle" || a?.state === "done") && !hookWaitReason(a);
+}
+
 function onInput(id: SessionId, data: string) {
   if (!submits(data) || open.has(id)) return;
   const m = metaOf(id);
-  if (!trackable(m, enabled()) || memoryCritical() || !isLive(useApp.getState().runtime[id])) return;
-  const from = ipc.turnSnapshot(m.cwd).catch(() => null); // not a git folder, git missing: no ledger
-  open.set(id, { from, sawWorking: false, at: Date.now() });
+  if (!trackable(m, enabled()) || memoryCritical() || !isLive(useApp.getState().runtime[id]) || underSlowRoot(m.cwd)) return;
+  const entry: OpenTurn = { from: Promise.resolve(null), sawWorking: false, at: Date.now() };
+  // Not a git folder, git missing: no ledger for this turn.
+  entry.from = timedSnapshot(m.cwd).then((s) => ((entry.root = s.root), s)).catch(() => null);
+  open.set(id, entry);
 }
 
 async function close(id: SessionId) {
@@ -100,13 +141,16 @@ async function close(id: SessionId) {
   const from = await o.from;
   if (!from || memoryCritical()) return;
   try {
-    const to = await ipc.turnSnapshot(m.cwd);
+    const to = await timedSnapshot(m.cwd);
     if (to.tree === from.tree) return; // nothing changed on disk
     const review = await ipc.turnReview(from, to);
     const st = useTurns.getState();
     const names = Object.fromEntries(useApp.getState().persisted.sessions.map((s) => [s.id, s.name]));
     const turn: Turn = { id: `turn-${Date.now()}-${seq++}`, paneId: id, from, to, review, overlaps: [] };
     turn.overlaps = findOverlaps(turn, st.byPane, names, Date.now());
+    const openRoots = [...open].filter(([, o]) => o.root).map(([pid, o]) => [pid, o.root!] as [SessionId, string]);
+    const shared = sharedWith(turn, st.byPane, openRoots, names);
+    if (shared.length) turn.shared = shared;
     useTurns.setState({ byPane: { ...st.byPane, [id]: [...(st.byPane[id] ?? []), turn].slice(-KEEP) } });
     if (hasFindings(turn)) {
       const parts = [
@@ -182,7 +226,7 @@ export async function undoTurn(turn: Turn): Promise<void> {
   const ok = await confirmDialog({
     title: t("turns.undoTitle", { name: m?.name ?? "" }),
     message: t("turns.undoMessage", { count: turn.review.files.length }),
-    detail: turn.to.head !== turn.from.head ? t("turns.undoCommits") : undefined,
+    detail: [turn.shared?.length ? t("turns.sharedNote", { names: turn.shared.join(", ") }) : "", turn.to.head !== turn.from.head ? t("turns.undoCommits") : ""].filter(Boolean).join(" ") || undefined,
     confirmLabel: t("turns.undo"),
     danger: true,
   });
@@ -192,8 +236,9 @@ export async function undoTurn(turn: Turn): Promise<void> {
     const after = await ipc.turnSnapshot(turn.to.root);
     patch(turn, { undone: { before: res.backup, after } });
     notify(res.failed.length ? "warn" : "info", report(res), 8000);
-    // The agent still believes its edits exist: tell it, when it is waiting for input.
-    if (m && isLive(useApp.getState().runtime[m.id]) && useAttention.getState().sessions[m.id]?.state !== "working") {
+    // The agent still believes its edits exist: tell it, only while it sits at its prompt (a line typed into a
+    // permission or question prompt would answer it).
+    if (m && readyForInput(m.id)) {
       await ipc.sessionWrite(m.id, t("turns.tellAgent", { restored: res.restored, removed: res.removed, skipped: res.skipped.length }));
       await new Promise((r) => setTimeout(r, 80));
       await ipc.sessionWrite(m.id, "\r");
