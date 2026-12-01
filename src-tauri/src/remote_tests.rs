@@ -11,7 +11,9 @@
 //! - `ssh -tt`, so cancelling (which ends the local ssh) hangs up the remote shell too, and `timeout` on
 //!   the server as a backstop;
 //! - setup failures exit 97 (commit not fetchable) or 98 (clone, fetch or checkout failed), reported as
-//!   errors, never as failed tests.
+//!   errors, never as failed tests. Git may not prompt (a missing credential fails at once), and one
+//!   repository is set up by one run at a time (flock, else a lock directory);
+//! - the shell is `bash -lc`: tools must be on the PATH that `~/.profile` sets, not only `.bashrc`.
 
 use std::path::Path;
 use std::process::Command;
@@ -63,17 +65,43 @@ pub fn script(p: &Plan<'_>) -> String {
 mkdir -p "$base" || exit {EXIT_SETUP}
 m="$base/{repo}.git"
 w="$base/{folder}"
-if [ ! -d "$m" ]; then git clone --quiet --bare -- {url} "$m" || exit {EXIT_SETUP}; fi
-git -C "$m" fetch --quiet -- {url} '+refs/heads/*:refs/remotes/origin/*' || exit {EXIT_SETUP}
-if ! git -C "$m" cat-file -e {sha}'^{{commit}}' 2>/dev/null; then echo "gridkeeper: commit {short} is not on origin as the server sees it" >&2; exit {EXIT_NO_COMMIT}; fi
-git -C "$m" worktree prune
-if [ -e "$w/.git" ]; then
-  git -C "$w" checkout --quiet --force --detach {sha} || exit {EXIT_SETUP}
-  git -C "$w" clean -fdq || exit {EXIT_SETUP}
+# Nothing may wait for an answer: a password or host-key prompt fails the setup at once instead.
+export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+setup() {{
+  if [ ! -d "$m" ]; then git clone --quiet --bare -- {url} "$m" || return {EXIT_SETUP}; fi
+  if ! git -C "$m" cat-file -e {sha}'^{{commit}}' 2>/dev/null; then
+    git -C "$m" fetch --quiet -- {url} '+refs/heads/*:refs/remotes/origin/*' || return {EXIT_SETUP}
+  fi
+  if ! git -C "$m" cat-file -e {sha}'^{{commit}}' 2>/dev/null; then echo "gridkeeper: commit {short} is not on origin as the server sees it" >&2; return {EXIT_NO_COMMIT}; fi
+  git -C "$m" worktree prune
+  if [ -e "$w/.git" ]; then
+    git -C "$w" checkout --quiet --force --detach {sha} || return {EXIT_SETUP}
+    git -C "$w" clean -fdq || return {EXIT_SETUP}
+  else
+    rm -rf "$w"
+    git -C "$m" worktree add --quiet --force --detach "$w" {sha} || return {EXIT_SETUP}
+  fi
+}}
+# Runs of several folders of one repository share its clone: one setup at a time.
+if command -v flock >/dev/null 2>&1; then
+  ( flock 9 || exit {EXIT_SETUP}; setup ) 9>"$base/{repo}.lock"
+  rc=$?
 else
-  rm -rf "$w"
-  git -C "$m" worktree add --quiet --force --detach "$w" {sha} || exit {EXIT_SETUP}
+  # No flock: a lock directory, released on exit or hang-up, taken over after 10 minutes.
+  lock="$base/{repo}.lock.d"
+  n=0
+  until mkdir "$lock" 2>/dev/null; do
+    n=$((n + 1))
+    if [ "$n" -ge 600 ]; then rmdir "$lock" 2>/dev/null; n=0; fi
+    sleep 1
+  done
+  trap 'rmdir "$lock" 2>/dev/null' EXIT HUP INT TERM
+  setup
+  rc=$?
+  rmdir "$lock" 2>/dev/null
+  trap - EXIT HUP INT TERM
 fi
+[ "$rc" -eq 0 ] || exit "$rc"
 cd "$w" || exit {EXIT_SETUP}
 {cd}export CI="${{CI:-true}}"
 if command -v timeout >/dev/null 2>&1; then exec timeout --kill-after=10 {secs} sh -c {cmd}; fi
@@ -162,8 +190,10 @@ mod tests {
         assert!(s.contains("--detach \"$w\" '0123456789abcdef0123456789abcdef01234567'"));
         assert!(s.contains(r"cd 'pkg/it'\''s' || exit 98"));
         assert!(s.contains(r"timeout --kill-after=10 900 sh -c 'npm test -- --run '\''a b'\'''"));
-        assert!(s.contains("exit 97"));
+        assert!(s.contains("return 97"));
         assert!(!s.contains("clean -fdx"), "installed dependencies must survive");
+        assert!(s.contains("export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never"), "nothing may wait for a prompt");
+        assert!(s.contains("flock 9") && s.contains(r#"mkdir "$lock""#), "one setup per repository at a time");
     }
 
     #[test]

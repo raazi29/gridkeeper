@@ -3162,8 +3162,8 @@
   "background.chipTitle": "Claude Code'un arka plan hizmetinde çalışır: Gridkeeper kapanınca çalışmaya devam eder. Durdur onu sonlandırır; Bağlantıyı kes çalışmaya devam ettirir.",
   "background.stopFailed": "“{name}” bölmesinin arka plan ajanı durdurulamadı: {error}",
   "menu.session.disconnectBackground": "Bağlantıyı kes (arka planda çalışmaya devam etsin)",
-  "remote.testRunsOn": "Test çalıştırmalarını şurada yap",
-  "remote.testRunsOnHint": "Test çalıştırmaları ve birleştirme denetiminin çalıştırmaları o makinede yürür; böylece derlemeler ve test paketleri bu bilgisayarın belleğini kullanmaz. Sunucu, commit'i origin'deki hâliyle test eder: önce push edin; commit edilmemiş değişiklikler dahil değildir. Sunucuda git, projenin araçları ve depoya erişim gerekir.",
+  "remote.testRunsOn": "Test çalıştırmalarını şurada yap (deneysel)",
+  "remote.testRunsOnHint": "Test çalıştırmaları ve birleştirme denetiminin çalıştırmaları o makinede yürür; böylece derlemeler ve test paketleri bu bilgisayarın belleğini kullanmaz. Sunucu, commit'i origin'deki hâliyle test eder: önce push edin; commit edilmemiş değişiklikler dahil değildir. Sunucuda git, projenin araçları ve depoya erişim gerekir. Araçlar ~/.profile dosyasının ayarladığı PATH üzerinde olmalıdır.",
   "remote.testRunsHere": "Bu bilgisayar",
   "testrun.log.onHost": "{host} üzerinde"
 }

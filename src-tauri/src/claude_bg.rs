@@ -64,13 +64,21 @@ pub fn valid_id(id: &str) -> bool {
 pub fn parse_started(out: &str) -> Option<String> {
     let rest = &out[out.find("backgrounded")? + "backgrounded".len()..];
     rest.split(|c: char| c.is_whitespace() || c == '·' || c == ':')
-        .find(|t| !t.is_empty())
-        .filter(|t| t.len() >= 6 && valid_id(t))
+        .filter(|t| !t.is_empty())
+        .take(3)
+        .find(|t| t.len() >= 6 && valid_id(t))
         .map(str::to_string)
 }
 
-/// Background (non-interactive) sessions in `claude agents --json --all` output.
+const STARTING_GRACE_MS: u64 = 30_000;
+
+/// Background (non-interactive) sessions in `claude agents --json --all` output. Exited sessions are
+/// listed without a process (state "blocked" or "stopped").
 pub fn parse_list(json: &str) -> Vec<BgSession> {
+    parse_list_at(json, crate::meter::now_ms())
+}
+
+pub fn parse_list_at(json: &str, now_ms: u64) -> Vec<BgSession> {
     let Ok(serde_json::Value::Array(items)) = serde_json::from_str::<serde_json::Value>(json.trim()) else {
         return Vec::new();
     };
@@ -80,7 +88,10 @@ pub fn parse_list(json: &str) -> Vec<BgSession> {
         .filter(|v| s(v, "kind").as_deref() != Some("interactive"))
         .filter_map(|v| {
             let id = s(v, "id").filter(|i| valid_id(i))?;
-            let live = v.get("pid").is_some_and(|p| !p.is_null()) && s(v, "state").as_deref() != Some("stopped");
+            // A session that just started is listed for a moment (~2 s) before it has a process.
+            let started = v.get("startedAt").and_then(|x| x.as_u64()).unwrap_or(0);
+            let starting = now_ms.saturating_sub(started) < STARTING_GRACE_MS;
+            let live = s(v, "state").as_deref() != Some("stopped") && (v.get("pid").is_some_and(|p| !p.is_null()) || starting);
             Some(BgSession { id, session_id: s(v, "sessionId"), status: s(v, "status"), cwd: s(v, "cwd"), live })
         })
         .collect()
@@ -138,15 +149,20 @@ impl Claude {
     }
 }
 
-fn run(cmd: Command, timeout: Duration, what: &str) -> AppResult<String> {
+/// Runs `cmd`; (stdout, stderr) on success, the first output line as the error otherwise.
+fn run_both(cmd: Command, timeout: Duration, what: &str) -> AppResult<(String, String)> {
     let out = process::run_with_timeout(cmd, timeout).map_err(|e| AppError::Other(format!("`claude {what}` failed: {e}")))?;
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
     if !out.status.success() {
-        let err = String::from_utf8_lossy(&out.stderr);
-        let msg = err.lines().chain(stdout.lines()).map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output");
+        let msg = stderr.lines().chain(stdout.lines()).map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output");
         return Err(AppError::Other(format!("`claude {what}` failed: {msg}")));
     }
-    Ok(stdout)
+    Ok((stdout, stderr))
+}
+
+fn run(cmd: Command, timeout: Duration, what: &str) -> AppResult<String> {
+    run_both(cmd, timeout, what).map(|(o, _)| o)
 }
 
 fn list(c: &Claude) -> AppResult<Vec<BgSession>> {
@@ -165,8 +181,9 @@ fn start(c: &Claude, cwd: &str, resume: Option<&str>, args: &[String]) -> AppRes
         }
     }
     cmd.args(args);
-    let out = run(cmd, START_TIMEOUT, "--bg")?;
-    let id = parse_started(&out).ok_or_else(|| AppError::Other("Claude Code did not report a background session id".into()))?;
+    // Which stream carries "backgrounded · <id>" is Claude Code's business: read both.
+    let (out, err) = run_both(cmd, START_TIMEOUT, "--bg")?;
+    let id = parse_started(&format!("{out}\n{err}")).ok_or_else(|| AppError::Other("Claude Code did not report a background session id".into()))?;
     let session_id = list(c).ok().and_then(|l| l.into_iter().find(|s| s.id == id)).and_then(|s| s.session_id);
     Ok(BgStarted { id, session_id })
 }
@@ -231,18 +248,49 @@ mod tests {
         assert_eq!(parse_started("backgrounded · ../x"), None);
     }
 
+    /// Manual: needs Claude Code installed and signed in, and a folder it trusts in `GK_BG_DIR`.
+    /// `cargo test --lib -- --ignored claude_bg::tests::start_list_stop`
+    #[test]
+    #[ignore]
+    fn start_list_stop() {
+        let dir = std::env::var("GK_BG_DIR").expect("GK_BG_DIR");
+        let c = Claude {
+            program: which::which("claude").expect("claude on PATH"),
+            prefix: vec![],
+            config_dir: None,
+            root: crate::adapters::discovery::home_dir().map(|h| h.join(".claude")),
+        };
+        let t = std::time::Instant::now();
+        let started = start(&c, &dir, None, &[]).expect("start");
+        eprintln!("started {} ({:?}) in {:?}", started.id, started.session_id, t.elapsed());
+        assert!(t.elapsed() < Duration::from_secs(30), "the hidden --bg call must return promptly");
+        // Listed at once, live (counted from its start time until it has a process, ~2 s).
+        let found = list(&c).unwrap().into_iter().find(|s| s.id == started.id).expect("listed");
+        assert!(found.live);
+        std::thread::sleep(Duration::from_secs(4));
+        let found = list(&c).unwrap().into_iter().find(|s| s.id == started.id).expect("still listed");
+        assert!(found.live && found.status.is_some(), "running: {found:?}");
+        assert_eq!(found.session_id, started.session_id);
+        stop(&c, &started.id, true).expect("stop");
+        assert!(!list(&c).unwrap().iter().any(|s| s.id == started.id), "removed");
+    }
+
     #[test]
     fn lists_background_sessions_only() {
         let json = r#"[
           {"pid":1,"id":"16398b36","cwd":"D:\\a","kind":"background","sessionId":"16398b36-2172-438b-8add-643bf2beefe3","status":"idle"},
           {"pid":2,"id":"aa","kind":"interactive","sessionId":"x","status":"busy"},
           {"pid":3,"kind":"background"},
-          {"id":"8d743316","kind":"background","sessionId":"8d743316-1452","state":"stopped"}
+          {"id":"8d743316","kind":"background","sessionId":"8d743316-1452","state":"stopped","startedAt":999990000},
+          {"id":"a64080a1","kind":"background","sessionId":"a64080a1-1929","state":"blocked","startedAt":100},
+          {"id":"54686c76","kind":"background","sessionId":"54686c76-6095","state":"blocked","startedAt":999990000}
         ]"#;
-        let l = parse_list(json);
-        assert_eq!(l.len(), 2);
+        let l = parse_list_at(json, 1_000_000_000);
+        assert_eq!(l.len(), 4);
         assert!(l[0].live);
-        assert!(!l[1].live, "a stopped session has no process");
+        assert!(!l[1].live, "stopped");
+        assert!(!l[2].live, "exited long ago: no process");
+        assert!(l[3].live, "just started, no process yet");
         assert_eq!(l[0].id, "16398b36");
         assert_eq!(l[0].session_id.as_deref(), Some("16398b36-2172-438b-8add-643bf2beefe3"));
         assert_eq!(l[0].status.as_deref(), Some("idle"));
