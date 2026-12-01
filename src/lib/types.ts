@@ -582,6 +582,8 @@ export interface BgSession {
   sessionId: string | null;
   status: string | null;
   cwd: string | null;
+  /** Running now (has a process, not stopped). */
+  live: boolean;
 }
 
 export interface PersistedState {

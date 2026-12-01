@@ -22,10 +22,10 @@ export function otherAccounts(profiles: ClaudeProfile[], current: string | null)
   return profiles.filter((p) => p.id !== cur).sort((a, b) => Number(isSignedIn(b)) - Number(isSignedIn(a)));
 }
 
-/** Whether a pane can move: a Claude pane on this machine with a pinned conversation. */
+/** Whether a pane can move: a Claude pane on this machine with a pinned conversation (not in background mode). */
 export function canSwitch(id: SessionId): boolean {
   const m = useApp.getState().persisted.sessions.find((x) => x.id === id);
-  return !!m && m.agent === "claude" && !m.remote && !!m.agentSessionId;
+  return !!m && m.agent === "claude" && !m.remote && !m.background && !!m.agentSessionId;
 }
 
 export async function continueOnAccount(id: SessionId, toProfile: string): Promise<void> {

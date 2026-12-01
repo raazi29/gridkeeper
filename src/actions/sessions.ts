@@ -147,7 +147,7 @@ export function maybeAutoRetry(info: SessionInfo) {
 export async function startSession(
   id: SessionId,
   resume: ResumeMode = { mode: "none" },
-  opts: { keepRetryBudget?: boolean; bypassMemoryHold?: boolean } = {},
+  opts: { keepRetryBudget?: boolean; bypassMemoryHold?: boolean; freshBackground?: boolean } = {},
 ): Promise<boolean> {
   const meta0 = useApp.getState().persisted.sessions.find((m) => m.id === id);
   // Browser panes have no process.
@@ -226,7 +226,7 @@ export async function startSession(
   });
   try {
     if (background) {
-      spec.resume = { mode: "attach", id: await ensureBackground(id, resume) };
+      spec.resume = { mode: "attach", id: await ensureBackground(id, !!opts.freshBackground) };
       spec.agentSessionId = null;
       if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
     }
@@ -307,7 +307,8 @@ export async function restartSession(id: SessionId, resume: ResumeMode = { mode:
   }
   clearTerminal(id);
   // A restart (single, or "Restart all" through groupActions) is never held by the low-memory guard.
-  return startSession(id, resume, { bypassMemoryHold: true });
+  // Only an explicit restart with a new conversation replaces a background pane's agent (actions/background.ts).
+  return startSession(id, resume, { bypassMemoryHold: true, freshBackground: resume.mode === "none" });
 }
 
 /** Close a pane: stops the process (caller confirms if live), forgets the session. */

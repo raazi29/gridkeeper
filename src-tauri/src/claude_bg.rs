@@ -8,7 +8,10 @@
 //! - start: `claude --bg [--resume <conversation>] [user args]` in the pane's folder, with the pane's
 //!   account (`CLAUDE_CONFIG_DIR`). It prints `backgrounded · <short id>`; `claude agents --json --all`
 //!   then gives the full conversation id, which the pane keeps for resume.
-//! - list: `claude agents --json --all` (one account per call).
+//! - list: `claude agents --json --all` (one account per call). Listing does not start the service.
+//! - The service runs only while a session does, and whichever `claude` call needs it starts it. So the
+//!   pane attaches only to a running session; a stopped one is resumed with a hidden `claude --bg
+//!   --resume`, which starts the service outside Gridkeeper's job objects.
 //! - stop / remove: `claude stop <id>`, `claude rm <id>`.
 //!
 //! Limits (ADR-028): the memory guard's runaway search and per-pane memory share only see processes
@@ -37,9 +40,13 @@ pub struct BgSession {
     pub id: String,
     /// Full conversation id, when listed.
     pub session_id: Option<String>,
-    /// busy / idle / waiting, when listed.
+    /// busy / idle / waiting, when running.
     pub status: Option<String>,
     pub cwd: Option<String>,
+    /// Running now: it has a process and is not stopped. A stopped session resumes on `claude attach`,
+    /// which would start Claude Code's background service from inside the pane's job object (and so end
+    /// it with Gridkeeper); the frontend resumes those with a hidden `claude --bg --resume` instead.
+    pub live: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -73,7 +80,8 @@ pub fn parse_list(json: &str) -> Vec<BgSession> {
         .filter(|v| s(v, "kind").as_deref() != Some("interactive"))
         .filter_map(|v| {
             let id = s(v, "id").filter(|i| valid_id(i))?;
-            Some(BgSession { id, session_id: s(v, "sessionId"), status: s(v, "status"), cwd: s(v, "cwd") })
+            let live = v.get("pid").is_some_and(|p| !p.is_null()) && s(v, "state").as_deref() != Some("stopped");
+            Some(BgSession { id, session_id: s(v, "sessionId"), status: s(v, "status"), cwd: s(v, "cwd"), live })
         })
         .collect()
 }
@@ -228,10 +236,13 @@ mod tests {
         let json = r#"[
           {"pid":1,"id":"16398b36","cwd":"D:\\a","kind":"background","sessionId":"16398b36-2172-438b-8add-643bf2beefe3","status":"idle"},
           {"pid":2,"id":"aa","kind":"interactive","sessionId":"x","status":"busy"},
-          {"pid":3,"kind":"background"}
+          {"pid":3,"kind":"background"},
+          {"id":"8d743316","kind":"background","sessionId":"8d743316-1452","state":"stopped"}
         ]"#;
         let l = parse_list(json);
-        assert_eq!(l.len(), 1);
+        assert_eq!(l.len(), 2);
+        assert!(l[0].live);
+        assert!(!l[1].live, "a stopped session has no process");
         assert_eq!(l[0].id, "16398b36");
         assert_eq!(l[0].session_id.as_deref(), Some("16398b36-2172-438b-8add-643bf2beefe3"));
         assert_eq!(l[0].status.as_deref(), Some("idle"));

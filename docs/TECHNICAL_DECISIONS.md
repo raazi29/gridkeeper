@@ -557,8 +557,8 @@ These are short architecture decision records (ADRs). Each one gives the context
 **Decision.** `src-tauri/src/claude_bg.rs`, `src/actions/background.ts`. A local Claude pane can opt in when it is created ("Keep running when Gridkeeper closes", experimental, off by default):
 - **Start.** `claude --bg [--resume <conversation>] [user args]` runs hidden in the pane's folder, with the pane's account. Claude Code 2.1 starts its own background service (`claude daemon run`), which is not a child of the caller, and prints `backgrounded · <short id>`. `claude agents --json --all` gives the full conversation id, which the pane keeps.
 - **Pane.** The PTY runs `claude attach <short id>` (`ResumeMode::Attach`). Only the attach client is in Gridkeeper's job object.
-- **Restore and Start.** If Claude Code still lists the pane's session, the pane attaches to it; a stopped one resumes on attach. Otherwise a new background session starts, resuming the pane's conversation.
-- **Stop** runs `claude stop`. **Disconnect** only ends the attach client. **Close** runs `claude stop` and `claude rm`; the conversation stays in `claude --resume`. A restart with a fresh conversation removes the old session first.
+- **Restore and Start.** While the pane's session runs, the pane attaches to it. Otherwise a new background session starts, resuming the pane's conversation. The pane never attaches to a stopped session: the service runs only while a session does and is started by whichever `claude` call needs it, so resuming through `attach` would start it inside the pane's job object, and closing Gridkeeper would end every background agent. A hidden `claude --bg --resume` starts it outside instead.
+- **Stop** runs `claude stop`. **Disconnect** only ends the attach client. **Close** runs `claude stop` and `claude rm`; the conversation stays in `claude --resume`. Only Restart with a new conversation replaces the agent; every other start (Start, restore, the startup retry) keeps it.
 - **Auto-continue** leaves these panes out of crash recovery and crash restarts: their agent never stopped.
 
 **Alternatives.**
