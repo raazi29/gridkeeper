@@ -23,6 +23,7 @@ import { canSwitch, continueOnAccount, otherAccounts } from "../../actions/accou
 import { clearSession, copyOutput, disconnectSession, hideView, restartSession, showView, startSession, stopSession } from "../../actions/sessions";
 import { BUILTIN_ROLES, isBuiltinRole, roleInfo } from "../../lib/roles";
 import type { AgentKind, ResumeMode, SessionId } from "../../lib/types";
+import { sendPageErrors } from "../../actions/pageErrors";
 import { findGroupOf, isLive, useApp } from "../../store/appStore";
 import { useFind } from "../../store/findStore";
 import { requestRename } from "../../store/renameRequest";
@@ -202,6 +203,7 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
   if (st.isBrowser) {
     // Browser panes (their own header menu has the navigation items): no process actions, no input.
     if (!inPane) items.push({ label: t("menu.session.jump"), hint: keyHint(t("keys.enter")), onSelect: goto });
+    items.push({ label: t("menu.session.sendPageErrors"), onSelect: () => void sendPageErrors(id) });
     items.push({ label: t("menu.session.rename"), onSelect: rename }, "separator", { label: t("common.close"), danger: true, onSelect: () => void confirmCloseSession(id) });
     return items;
   }

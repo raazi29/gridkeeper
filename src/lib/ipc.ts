@@ -174,6 +174,8 @@ export const ipc = {
   /** App key bindings (canonical combos) that a focused page must hand to the app. */
   browserViewSetShortcuts: (combos: string[]) => invoke<void>("browser_view_set_shortcuts", { combos }),
   browserViewDevtools: (paneId: string) => invoke<void>("browser_view_devtools", { paneId }),
+  /** The page's uncaught exceptions and console errors (src-tauri/src/page_errors.rs); `clear` empties them. */
+  browserPageErrors: (paneId: string, clear: boolean) => invoke<string[]>("browser_page_errors", { paneId, clear }),
 
   diagnosticsSnapshot: () => invoke<Diagnostics>("diagnostics_snapshot"),
   diagnosticsExport: (frontend: unknown) => invoke<string>("diagnostics_export", { frontend }),

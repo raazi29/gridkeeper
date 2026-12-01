@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "تشغيل الاختبارات على (تجريبي)",
   "remote.testRunsOnHint": "تعمل تشغيلات الاختبار وتشغيلات فحص الدمج على ذلك الجهاز، فلا تستهلك عمليات البناء ومجموعات الاختبار ذاكرة هذا الحاسوب. يختبر الخادم الإيداع كما هو على origin: ادفعه أولًا؛ التغييرات غير المودعة لا تُضمَّن. يحتاج الخادم إلى git وأدوات المشروع وصلاحية الوصول إلى المستودع. يجب أن تكون الأدوات ضمن PATH الذي يضبطه ‎~/.profile.",
   "remote.testRunsHere": "هذا الحاسوب",
-  "testrun.log.onHost": "على {host}"
+  "testrun.log.onHost": "على {host}",
+  "settings.agents.appBuilding": "بناء التطبيقات",
+  "settings.agents.devPortsLabel": "منح كل لوح worktree منفذ خادم تطوير خاصًا به",
+  "settings.agents.devPortsHint": "تبدأ ألواح worktree مع تعيين PORT ‏(3100–3899)، فلا تتعارض خوادم التطوير للوكلاء المتوازين. يقرأ Next.js وExpress ومعظم الخوادم قيمة PORT؛ ويحتاج Vite إلى ‎--port $PORT. يُطبَّق عند بدء اللوح.",
+  "settings.agents.envCopyLabel": "نسخ ملفات ‎.env إلى worktrees الجديدة",
+  "settings.agents.envCopyHint": "تحصل worktrees الجديدة على ملفات ‎.env* و‎.dev.vars المتجاهَلة في المشروع، فيعمل التطبيق فيها فورًا. لا تُستبدل الملفات الموجودة أبدًا.",
+  "devPorts.chipTitle": "منفذ خادم التطوير لهذا اللوح: PORT={port}",
+  "pageErrors.message": "تعرض معاينة التطبيق على {url} هذه الأخطاء في المتصفح. اعثر على السبب وأصلحه:",
+  "pageErrors.none": "لا أخطاء في هذه الصفحة منذ آخر إرسال.",
+  "pageErrors.noAgent": "لا يوجد وكيل قيد التشغيل يقدّم هذه الصفحة أو ضمن هذه المجموعة.",
+  "pageErrors.sent": "أُرسلت أخطاء الصفحة ({count}) إلى {name}.",
+  "menu.session.sendPageErrors": "إرسال أخطاء الصفحة إلى الوكيل"
 }

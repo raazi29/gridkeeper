@@ -191,13 +191,21 @@ pub async fn git_info(path: String) -> Result<GitInfo, AppError> {
 /// Creates a worktree. The UI must confirm with the user before calling.
 #[tauri::command]
 pub async fn git_worktree_add(
+    ctx: State<'_, AppCtx>,
     repo: String,
     path: String,
     branch: String,
     new_branch: bool,
 ) -> Result<WorktreeInfo, AppError> {
+    let copy_env = ctx.store.settings().worktree_env_copy;
     tauri::async_runtime::spawn_blocking(move || {
-        crate::git::worktree_add(&repo, &path, &branch, new_branch)
+        let created = crate::git::worktree_add(&repo, &path, &branch, new_branch)?;
+        // Ignored setup files (.env.local, .dev.vars) are not part of a checkout (see worktree_env).
+        if copy_env {
+            let n = crate::worktree_env::copy_env_files(std::path::Path::new(&repo), std::path::Path::new(&created.path));
+            tracing::info!(files = n, "copied setup files into the new worktree");
+        }
+        Ok(created)
     })
     .await
     .map_err(|e| AppError::Other(e.to_string()))?

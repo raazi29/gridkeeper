@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "测试运行位置（实验性）",
   "remote.testRunsOnHint": "测试运行和合并检查的运行会在那台机器上执行，构建和测试套件不会占用这台电脑的内存。服务器测试的是已推送到 origin 的提交：请先推送；未提交的更改不包含在内。服务器需要 git、项目所需的工具以及仓库访问权限。工具必须位于 ~/.profile 设置的 PATH 中。",
   "remote.testRunsHere": "这台电脑",
-  "testrun.log.onHost": "在 {host} 上"
+  "testrun.log.onHost": "在 {host} 上",
+  "settings.agents.appBuilding": "构建应用",
+  "settings.agents.devPortsLabel": "为每个 worktree 窗格分配独立的开发服务器端口",
+  "settings.agents.devPortsHint": "worktree 中的窗格启动时会设置 PORT（3100–3899），并行代理的开发服务器不会冲突。Next.js、Express 和大多数服务器会读取 PORT；Vite 需要 --port $PORT。窗格启动时生效。",
+  "settings.agents.envCopyLabel": "将 .env 文件复制到新的 worktree",
+  "settings.agents.envCopyHint": "新的 worktree 会获得项目中被忽略的 .env* 和 .dev.vars 文件，应用可以立即运行。已有文件不会被替换。",
+  "devPorts.chipTitle": "此窗格的开发服务器端口：PORT={port}",
+  "pageErrors.message": "{url} 的应用预览在浏览器中出现以下错误。请找出原因并修复：",
+  "pageErrors.none": "自上次发送以来，此页面没有错误。",
+  "pageErrors.noAgent": "没有正在运行的代理提供此页面，或位于此组中。",
+  "pageErrors.sent": "已将页面错误（{count}）发送给 {name}。",
+  "menu.session.sendPageErrors": "将页面错误发送给代理"
 }

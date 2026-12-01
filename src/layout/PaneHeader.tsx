@@ -443,6 +443,11 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
             <span className="pane-chip-text">{remoteHost}</span>
           </span>
         )}
+        {meta.devPort != null && meta.worktree && !meta.remote && (
+          <span className="pane-chip" title={t("devPorts.chipTitle", { port: meta.devPort })}>
+            <span className="pane-chip-text">:{meta.devPort}</span>
+          </span>
+        )}
         {branch && (
           <span className="pane-chip pane-chip--branch" title={t("pane.branchTitle", { branch, path: meta.worktree?.path ?? "" })}>
             <IconBranch />

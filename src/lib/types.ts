@@ -413,6 +413,10 @@ export interface Settings {
   remoteHosts?: RemoteHost[];
   /** Claude panes: builds / tests / type checks wait while memory is short or another just started (default on). */
   heavyGate?: boolean;
+  /** New worktrees get the source folder's ignored .env* / .dev.vars files (default on). */
+  worktreeEnvCopy?: boolean;
+  /** Panes in a worktree get their own PORT, 3100-3899 (default on). */
+  devPorts?: boolean;
 }
 
 /** A machine sessions can run on over SSH (a VPS, an Oracle Cloud free VM, a home server). */
@@ -574,6 +578,8 @@ export interface SessionMeta {
   background?: boolean;
   /** The pane's current Claude background session (short id). */
   backgroundId?: string | null;
+  /** Dev-server port given to this pane as PORT (worktree panes; lib/devPorts.ts). */
+  devPort?: number | null;
 }
 
 /** A Claude background session (claude agents --json --all). */
@@ -651,6 +657,8 @@ export const DEFAULT_SETTINGS: Settings = {
   memoryAutoStop: true,
   remoteHosts: [],
   heavyGate: true,
+  worktreeEnvCopy: true,
+  devPorts: true,
 };
 
 // ---- Mission (shared task board file) ------------------------------------------------------------

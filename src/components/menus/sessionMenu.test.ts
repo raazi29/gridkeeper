@@ -150,7 +150,7 @@ describe("buildSessionMenu — states and surfaces", () => {
 
   it("browser panes get no process / input actions", () => {
     const items = buildSessionMenu("w", { surface: "fleet" }, state({ isBrowser: true, live: false }));
-    expect(labels(items)).toEqual(["Jump to pane", "Rename…", "Close"]);
+    expect(labels(items)).toEqual(["Jump to pane", "Send page errors to the agent", "Rename…", "Close"]);
   });
 
   it("listening ports become an 'Open in browser pane' submenu", () => {

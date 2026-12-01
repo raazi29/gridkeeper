@@ -347,6 +347,7 @@ function AgentsSection() {
       })}
       <AutoContinueSetting />
       <HeavyGateSetting />
+      <AppBuildingSetting />
       <CostMeterSetting />
       <ContextSaverSetting />
       <ClaudeHooksSetting />
@@ -382,6 +383,20 @@ function HeavyGateSetting() {
     <div className="cost-meter-setting">
       <div className="micro-label">{t("settings.agents.heavyGate")}</div>
       <Toggle checked={on !== false} onChange={setOn} label={t("settings.agents.heavyGateLabel")} hint={t("settings.agents.heavyGateHint")} />
+    </div>
+  );
+}
+
+/** Parallel agents on one app: own dev-server ports, and new worktrees that already have the .env files. */
+function AppBuildingSetting() {
+  const t = useT();
+  const [ports, setPorts] = useSetting("devPorts");
+  const [envCopy, setEnvCopy] = useSetting("worktreeEnvCopy");
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.appBuilding")}</div>
+      <Toggle checked={ports !== false} onChange={setPorts} label={t("settings.agents.devPortsLabel")} hint={t("settings.agents.devPortsHint")} />
+      <Toggle checked={envCopy !== false} onChange={setEnvCopy} label={t("settings.agents.envCopyLabel")} hint={t("settings.agents.envCopyHint")} />
     </div>
   );
 }

@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "Ejecutar las pruebas en (experimental)",
   "remote.testRunsOnHint": "Las ejecuciones de pruebas y las de la verificación de fusión se ejecutan en esa máquina, así que las compilaciones y los conjuntos de pruebas no usan la memoria de este PC. El servidor prueba el commit tal como está en origin: haz push primero; los cambios sin confirmar no se incluyen. Necesita git, las herramientas del proyecto y acceso al repositorio. Las herramientas deben estar en el PATH que define ~/.profile.",
   "remote.testRunsHere": "Este equipo",
-  "testrun.log.onHost": "en {host}"
+  "testrun.log.onHost": "en {host}",
+  "settings.agents.appBuilding": "Crear apps",
+  "settings.agents.devPortsLabel": "Dar a cada panel de worktree su propio puerto de servidor de desarrollo",
+  "settings.agents.devPortsHint": "Los paneles en un worktree empiezan con PORT definido (3100–3899), así los servidores de desarrollo de agentes en paralelo no chocan. Next.js, Express y la mayoría de servidores leen PORT; Vite necesita --port $PORT. Se aplica al iniciar un panel.",
+  "settings.agents.envCopyLabel": "Copiar los archivos .env a los worktrees nuevos",
+  "settings.agents.envCopyHint": "Los worktrees nuevos reciben los archivos .env* y .dev.vars ignorados del proyecto, para que la app funcione allí de inmediato. Nunca se reemplazan archivos existentes.",
+  "devPorts.chipTitle": "Puerto del servidor de desarrollo de este panel: PORT={port}",
+  "pageErrors.message": "La vista previa de la app en {url} muestra estos errores en el navegador. Encuentra la causa y corrígela:",
+  "pageErrors.none": "No hay errores en esta página desde el último envío.",
+  "pageErrors.noAgent": "Ningún agente en ejecución sirve esta página ni está en este grupo.",
+  "pageErrors.sent": "Errores de la página ({count}) enviados a {name}.",
+  "menu.session.sendPageErrors": "Enviar los errores de la página al agente"
 }

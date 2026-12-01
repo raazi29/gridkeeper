@@ -9,6 +9,8 @@ import { autoStartable, isBrowserMeta } from "../lib/browserPanes";
 import { dropNav, getNav } from "../browser/nav";
 import { notify } from "./notify";
 import { ensureBackground, isBackground, stopBackground } from "./background";
+import { devPortFor, wantsDevPort, withPort } from "../lib/devPorts";
+import { usePorts } from "../store/ports";
 import { launchGate, releaseHeld } from "../store/memguard";
 import { shellLabel } from "../lib/platform";
 import { t } from "../i18n";
@@ -194,6 +196,18 @@ export async function startSession(
     }
   }
 
+  // Worktree panes get their own dev-server port (lib/devPorts.ts), kept across restarts.
+  let env = meta.env;
+  if (wantsDevPort(meta, st.persisted.settings.devPorts !== false)) {
+    // Its own last run's ports (the list can lag the exit) don't count against it.
+    const listening = new Set(Object.entries(usePorts.getState().bySession).flatMap(([sid, ps]) => (sid === id ? [] : ps.map((p) => p.port))));
+    const port = devPortFor(meta, st.persisted.sessions, listening);
+    if (port) {
+      if (port !== meta.devPort) st.updateSessionMeta(id, { devPort: port });
+      env = withPort(meta.env, port);
+    }
+  }
+
   const spec: SessionSpec = {
     id,
     name: meta.name,
@@ -202,7 +216,7 @@ export async function startSession(
     profileId: meta.profileId,
     command: meta.command,
     args: meta.args,
-    env: meta.env,
+    env,
     resume: effectiveResume,
     agentSessionId,
     preset: meta.preset ?? null,

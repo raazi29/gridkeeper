@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "Testläufe ausführen auf (experimentell)",
   "remote.testRunsOnHint": "Testläufe und die Läufe der Merge-Prüfung laufen auf diesem Rechner, damit Builds und Testsuiten nicht den Speicher dieses PCs belegen. Der Server testet den Commit, wie er auf origin liegt: zuerst pushen; nicht committete Änderungen sind nicht enthalten. Er braucht git, die Werkzeuge des Projekts und Zugriff auf das Repository. Die Werkzeuge müssen im PATH aus ~/.profile liegen.",
   "remote.testRunsHere": "Dieser Computer",
-  "testrun.log.onHost": "auf {host}"
+  "testrun.log.onHost": "auf {host}",
+  "settings.agents.appBuilding": "Apps bauen",
+  "settings.agents.devPortsLabel": "Jedem Worktree-Bereich einen eigenen Dev-Server-Port geben",
+  "settings.agents.devPortsHint": "Bereiche in einem Worktree starten mit gesetztem PORT (3100–3899), damit sich die Dev-Server paralleler Agenten nicht in die Quere kommen. Next.js, Express und die meisten Server lesen PORT; Vite braucht --port $PORT. Gilt beim Start eines Bereichs.",
+  "settings.agents.envCopyLabel": ".env-Dateien in neue Worktrees kopieren",
+  "settings.agents.envCopyHint": "Neue Worktrees erhalten die ignorierten .env*- und .dev.vars-Dateien des Projekts, damit die App dort sofort läuft. Vorhandene Dateien werden nie ersetzt.",
+  "devPorts.chipTitle": "Dev-Server-Port dieses Bereichs: PORT={port}",
+  "pageErrors.message": "Die App-Vorschau unter {url} zeigt diese Fehler im Browser. Finde die Ursache und behebe sie:",
+  "pageErrors.none": "Seit dem letzten Senden keine Fehler auf dieser Seite.",
+  "pageErrors.noAgent": "Kein laufender Agent liefert diese Seite aus oder ist in dieser Gruppe.",
+  "pageErrors.sent": "Seitenfehler ({count}) an {name} gesendet.",
+  "menu.session.sendPageErrors": "Seitenfehler an den Agenten senden"
 }

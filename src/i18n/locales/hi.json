@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "टेस्ट रन यहाँ चलाएँ (प्रायोगिक)",
   "remote.testRunsOnHint": "टेस्ट रन और मर्ज जाँच के रन उस मशीन पर चलते हैं, ताकि बिल्ड और टेस्ट सूट इस पीसी की मेमोरी न लें। सर्वर उस कमिट को टेस्ट करता है जो origin पर पुश हो चुका है: पहले पुश करें; बिना कमिट किए बदलाव शामिल नहीं होते। सर्वर पर git, प्रोजेक्ट के टूल और रिपॉज़िटरी की पहुँच चाहिए। टूल ~/.profile द्वारा सेट किए गए PATH में होने चाहिए।",
   "remote.testRunsHere": "यह कंप्यूटर",
-  "testrun.log.onHost": "{host} पर"
+  "testrun.log.onHost": "{host} पर",
+  "settings.agents.appBuilding": "ऐप बनाना",
+  "settings.agents.devPortsLabel": "हर worktree पैन को उसका अपना डेव-सर्वर पोर्ट दें",
+  "settings.agents.devPortsHint": "worktree वाले पैन PORT सेट करके शुरू होते हैं (3100–3899), ताकि साथ चल रहे एजेंटों के डेव सर्वर आपस में न टकराएँ। Next.js, Express और ज़्यादातर सर्वर PORT पढ़ते हैं; Vite को --port $PORT चाहिए। पैन शुरू होने पर लागू होता है।",
+  "settings.agents.envCopyLabel": "नए worktree में .env फ़ाइलें कॉपी करें",
+  "settings.agents.envCopyHint": "नए worktree को प्रोजेक्ट की अनदेखी की गई .env* और .dev.vars फ़ाइलें मिलती हैं, ताकि ऐप वहाँ तुरंत चले। मौजूदा फ़ाइलें कभी नहीं बदली जातीं।",
+  "devPorts.chipTitle": "इस पैन का डेव-सर्वर पोर्ट: PORT={port}",
+  "pageErrors.message": "{url} पर ऐप प्रीव्यू ब्राउज़र में ये त्रुटियाँ दिखा रहा है। कारण ढूँढ़ें और ठीक करें:",
+  "pageErrors.none": "पिछली बार भेजने के बाद इस पेज पर कोई त्रुटि नहीं है।",
+  "pageErrors.noAgent": "कोई चालू एजेंट यह पेज नहीं चला रहा और न ही इस समूह में है।",
+  "pageErrors.sent": "पेज की त्रुटियाँ ({count}) {name} को भेजी गईं।",
+  "menu.session.sendPageErrors": "पेज की त्रुटियाँ एजेंट को भेजें"
 }

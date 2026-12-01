@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "テスト実行の場所（試験的）",
   "remote.testRunsOnHint": "テスト実行とマージ確認の実行はそのマシンで動くため、ビルドやテストスイートがこの PC のメモリーを使いません。サーバーは origin にプッシュ済みのコミットをテストします。先にプッシュしてください。コミットしていない変更は含まれません。サーバーには git、プロジェクトのツール、リポジトリへのアクセスが必要です。ツールは ~/.profile が設定する PATH 上に必要です。",
   "remote.testRunsHere": "このコンピューター",
-  "testrun.log.onHost": "{host} で実行"
+  "testrun.log.onHost": "{host} で実行",
+  "settings.agents.appBuilding": "アプリ開発",
+  "settings.agents.devPortsLabel": "worktree のペインごとに専用の開発サーバーポートを割り当てる",
+  "settings.agents.devPortsHint": "worktree のペインは PORT を設定して起動します（3100–3899）。並行するエージェントの開発サーバーが衝突しません。Next.js、Express など多くのサーバーは PORT を読みます。Vite には --port $PORT が必要です。ペインの起動時に適用されます。",
+  "settings.agents.envCopyLabel": "新しい worktree に .env ファイルをコピーする",
+  "settings.agents.envCopyHint": "新しい worktree にプロジェクトの無視された .env* と .dev.vars ファイルをコピーし、すぐにアプリを動かせるようにします。既存のファイルは置き換えません。",
+  "devPorts.chipTitle": "このペインの開発サーバーポート: PORT={port}",
+  "pageErrors.message": "{url} のアプリプレビューでブラウザーに次のエラーが出ています。原因を突き止めて修正してください:",
+  "pageErrors.none": "前回送信して以降、このページにエラーはありません。",
+  "pageErrors.noAgent": "このページを配信している、またはこのグループにある実行中のエージェントがありません。",
+  "pageErrors.sent": "ページのエラー（{count}）を {name} に送信しました。",
+  "menu.session.sendPageErrors": "ページのエラーをエージェントに送る"
 }

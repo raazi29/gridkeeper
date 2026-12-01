@@ -536,6 +536,7 @@ mod tests {
             remote: None,
             background: false,
             background_id: None,
+            dev_port: None,
             worktree: None,
             created_at: None,
             last_exit_code: None,

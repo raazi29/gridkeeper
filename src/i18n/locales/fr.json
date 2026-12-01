@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "Exécuter les tests sur (expérimental)",
   "remote.testRunsOnHint": "Les exécutions de tests et celles du contrôle de fusion tournent sur cette machine : les builds et les suites de tests n’utilisent pas la mémoire de ce PC. Le serveur teste le commit tel qu’il est sur origin : poussez d’abord ; les modifications non commitées ne sont pas incluses. Il lui faut git, les outils du projet et l’accès au dépôt. Les outils doivent être dans le PATH défini par ~/.profile.",
   "remote.testRunsHere": "Cet ordinateur",
-  "testrun.log.onHost": "sur {host}"
+  "testrun.log.onHost": "sur {host}",
+  "settings.agents.appBuilding": "Créer des apps",
+  "settings.agents.devPortsLabel": "Donner à chaque volet de worktree son propre port de serveur de dev",
+  "settings.agents.devPortsHint": "Les volets d’un worktree démarrent avec PORT défini (3100–3899) : les serveurs de dev d’agents en parallèle ne se gênent pas. Next.js, Express et la plupart des serveurs lisent PORT ; Vite a besoin de --port $PORT. S’applique au démarrage d’un volet.",
+  "settings.agents.envCopyLabel": "Copier les fichiers .env dans les nouveaux worktrees",
+  "settings.agents.envCopyHint": "Les nouveaux worktrees reçoivent les fichiers .env* et .dev.vars ignorés du projet, pour que l’app y tourne tout de suite. Les fichiers existants ne sont jamais remplacés.",
+  "devPorts.chipTitle": "Port du serveur de dev de ce volet : PORT={port}",
+  "pageErrors.message": "L’aperçu de l’app à {url} affiche ces erreurs dans le navigateur. Trouve la cause et corrige-la :",
+  "pageErrors.none": "Aucune erreur sur cette page depuis le dernier envoi.",
+  "pageErrors.noAgent": "Aucun agent en cours ne sert cette page ni n’est dans ce groupe.",
+  "pageErrors.sent": "Erreurs de la page ({count}) envoyées à {name}.",
+  "menu.session.sendPageErrors": "Envoyer les erreurs de la page à l’agent"
 }

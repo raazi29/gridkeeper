@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "Run test runs on (experimental)",
   "remote.testRunsOnHint": "Test runs and the merge gate's runs execute on that machine, so builds and test suites don't use this PC's memory. The server tests the commit as pushed to origin: push first; uncommitted changes are not included. It needs git and the project's tools, and access to the repository. Tools must be on the PATH that ~/.profile sets.",
   "remote.testRunsHere": "This computer",
-  "testrun.log.onHost": "on {host}"
+  "testrun.log.onHost": "on {host}",
+  "settings.agents.appBuilding": "Building apps",
+  "settings.agents.devPortsLabel": "Give each worktree pane its own dev-server port",
+  "settings.agents.devPortsHint": "Panes in a worktree start with PORT set (3100–3899), so parallel agents' dev servers don't collide. Next.js, Express and most servers read PORT; Vite needs --port $PORT. Applies when a pane starts.",
+  "settings.agents.envCopyLabel": "Copy .env files into new worktrees",
+  "settings.agents.envCopyHint": "New worktrees get the project's ignored .env* and .dev.vars files, so the app runs there at once. Existing files are never replaced.",
+  "devPorts.chipTitle": "Dev-server port of this pane: PORT={port}",
+  "pageErrors.message": "The app preview at {url} shows these errors in the browser. Find the cause and fix it:",
+  "pageErrors.none": "No errors on this page since it was last sent.",
+  "pageErrors.noAgent": "No running agent serves this page or is in this group.",
+  "pageErrors.sent": "Sent the page errors ({count}) to {name}.",
+  "menu.session.sendPageErrors": "Send page errors to the agent"
 }

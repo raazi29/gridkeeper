@@ -676,6 +676,12 @@ pub struct Settings {
     /// started (`meter::gate`, a PreToolUse hook). Applies to newly started panes.
     #[serde(default = "default_true")]
     pub heavy_gate: bool,
+    /// New worktrees get the source folder's ignored `.env*` / `.dev.vars` files (`worktree_env`).
+    #[serde(default = "default_true")]
+    pub worktree_env_copy: bool,
+    /// Panes in a worktree get their own `PORT` (3100-3899), so parallel agents' dev servers don't clash.
+    #[serde(default = "default_true")]
+    pub dev_ports: bool,
 }
 
 fn default_browser_engine() -> String {
@@ -841,6 +847,8 @@ impl Default for Settings {
             memory_auto_stop: true,
             remote_hosts: Vec::new(),
             heavy_gate: true,
+            worktree_env_copy: true,
+            dev_ports: true,
         }
     }
 }
@@ -964,6 +972,9 @@ pub struct SessionMeta {
     /// The pane's current background session (short id), once started.
     #[serde(default)]
     pub background_id: Option<String>,
+    /// Dev-server port given to this pane as `PORT` (worktree panes, Settings `dev_ports`).
+    #[serde(default)]
+    pub dev_port: Option<u16>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

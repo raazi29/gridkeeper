@@ -584,3 +584,24 @@ These are short architecture decision records (ADRs). Each one gives the context
 - **Reusing the remote session's folder.** It would disturb an agent working there.
 
 **Consequences.** Builds and test suites stop competing with agents for this machine's memory. Runs need a pushed commit, and the server needs git, the project's tools and access to the repository (a deploy key for a private one). The first run in a folder installs nothing on its own: a command like `npm ci && npm test` does. The shell is `bash -lc`, so the tools must be on the PATH that `~/.profile` sets, not only `.bashrc` (nvm). The setting is labelled experimental. The server script was run in Git Bash against a local origin: clone, worktree reuse, cleaning, the relative folder, `CI`, exit codes, the missing-commit path, two concurrent runs of one repository, and an HTTPS origin without credentials (fails in 2.5 s). It was not run against a real server over ssh.
+
+## ADR-030: Parallel agents on one app: dev ports, setup files in worktrees, page errors to the agent
+
+**Context.** Several agents building the same web app in their own worktrees run into three problems:
+- **Port clashes.** Every dev server starts on the same default port, so the second one fails or silently takes another port.
+- **Missing setup files.** A fresh worktree lacks the ignored `.env.local` or `.dev.vars`, so the app does not start.
+- **Invisible browser errors.** Errors that only show in the browser (an uncaught exception, a React error) never reach the agent, because its terminal looks fine.
+
+The user also asked that nothing add load to the machine.
+
+**Decision.** Each part runs only when something happens: no polling, no new processes.
+- **Dev ports** (`src/lib/devPorts.ts`). When a local pane in a worktree starts without its own `PORT`, it gets the lowest free port in 3100–3899. A port is free when no other pane holds it and nothing Gridkeeper already lists is listening on it. The pane keeps it in its meta (`devPort`) across restarts. The pane header shows `:port`. Setting: Settings › Agents › Building apps, on by default.
+- **Setup files** (`src-tauri/src/worktree_env.rs`). After `git worktree add`, a single `git ls-files --others --ignored --exclude-standard --directory` call lists the source folder's ignored files; ignored folders such as `node_modules` count as one entry and are not walked. Files named `.env*` (not `.envrc`, which runs code) or `.dev.vars` are copied to the same place in the worktree. Limits: at most 50 files of at most 256 KiB, never replacing an existing file. Only the count is logged. On by default.
+- **Page errors** (`src-tauri/src/page_errors.rs`, `src/actions/pageErrors.ts`). The native browser view (Windows) subscribes to the DevTools events `Runtime.exceptionThrown` and `Runtime.consoleAPICalled`. A substring check drops everything that is not an error before any parsing. The last 20 errors per pane are kept, each clipped to 1,500 characters, with repeats folded into one line with a count. "Send page errors to the agent", in the browser pane's menu, types them as one line into the agent that serves the page: the pane listening on the page's port, else the first running agent in the group. The list is then cleared.
+
+**Alternatives.**
+- **Injecting a script into the page** to collect errors. It changes the page under test and needs a message channel that remote origins do not get.
+- **Symlinking `.env` files** instead of copying them. Agents would edit the main folder's file through the link.
+- **Rewriting the dev command** (e.g. adding `--port`). Too many tools to guess; `PORT` is the common convention, and the settings hint names the Vite exception.
+
+**Consequences.** Parallel agents can run their apps side by side, each worktree starts with its environment files, and preview errors reach the agent in one click. The limits: `PORT` only helps servers that read it. Page errors need the native browser view, so they are Windows only, and other platforms report none. The agent receives the errors as text it can act on, not as a stack trace with source maps. Verified: unit tests for port choice, file selection (a real git repository and worktree) and the error parsing and routing. The DevTools subscription compiles but has not been tried in the live app.

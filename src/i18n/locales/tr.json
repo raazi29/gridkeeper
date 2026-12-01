@@ -3165,5 +3165,16 @@
   "remote.testRunsOn": "Test çalıştırmalarını şurada yap (deneysel)",
   "remote.testRunsOnHint": "Test çalıştırmaları ve birleştirme denetiminin çalıştırmaları o makinede yürür; böylece derlemeler ve test paketleri bu bilgisayarın belleğini kullanmaz. Sunucu, commit'i origin'deki hâliyle test eder: önce push edin; commit edilmemiş değişiklikler dahil değildir. Sunucuda git, projenin araçları ve depoya erişim gerekir. Araçlar ~/.profile dosyasının ayarladığı PATH üzerinde olmalıdır.",
   "remote.testRunsHere": "Bu bilgisayar",
-  "testrun.log.onHost": "{host} üzerinde"
+  "testrun.log.onHost": "{host} üzerinde",
+  "settings.agents.appBuilding": "Uygulama geliştirme",
+  "settings.agents.devPortsLabel": "Her worktree bölmesine kendi geliştirme sunucusu portunu ver",
+  "settings.agents.devPortsHint": "Worktree'deki bölmeler PORT ayarlı başlar (3100–3899); böylece paralel ajanların geliştirme sunucuları çakışmaz. Next.js, Express ve çoğu sunucu PORT değerini okur; Vite için --port $PORT gerekir. Bölme başlarken uygulanır.",
+  "settings.agents.envCopyLabel": ".env dosyalarını yeni worktree'lere kopyala",
+  "settings.agents.envCopyHint": "Yeni worktree'ler projenin yok sayılan .env* ve .dev.vars dosyalarını alır, böylece uygulama orada hemen çalışır. Var olan dosyalar asla değiştirilmez.",
+  "devPorts.chipTitle": "Bu bölmenin geliştirme sunucusu portu: PORT={port}",
+  "pageErrors.message": "{url} adresindeki uygulama önizlemesi tarayıcıda şu hataları gösteriyor. Nedenini bul ve düzelt:",
+  "pageErrors.none": "Son gönderimden beri bu sayfada hata yok.",
+  "pageErrors.noAgent": "Bu sayfayı sunan ya da bu grupta çalışan bir ajan yok.",
+  "pageErrors.sent": "Sayfa hataları ({count}) {name} bölmesine gönderildi.",
+  "menu.session.sendPageErrors": "Sayfa hatalarını ajana gönder"
 }
