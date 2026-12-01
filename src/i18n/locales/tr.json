@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "Ajan çalışmaya devam eder ve komutunun başarısız olduğunu görür. Bunu Ayarlar › Arayüz bölümünden kapatabilirsiniz.",
   "runaway.failed": "İşlem durdurulamadı: {error}",
   "settings.interface.memoryAutoStop": "Bellek neredeyse dolduğunda kontrolden çıkan işlemleri durdur",
-  "settings.interface.memoryAutoStopHint": "Bellek kritik düzeye ulaştığında, Windows belleği bitip donmadan önce bir ajanın başlattığı en büyük işlemi (bir test çalıştırması, bir derleme, bir geliştirme sunucusu) durdurur. Asla ajanın kendisini ve bir kabuk panelindeki hiçbir şeyi durdurmaz.",
+  "settings.interface.memoryAutoStopHint": "Bellek kritik düzeye inince, Windows’un belleği bitip donmadan önce bir ajanın başlattığı en büyük işlemi (test çalıştırması, derleme, geliştirme sunucusu) durdurur. Yalnızca Claude ve Codex bölmelerinde; ajanın kendisini asla.",
   "settings.section.remote": "Uzak makineler",
   "newSession.runOn": "Şurada çalıştır",
   "newSession.thisComputer": "Bu bilgisayar",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Görev",
   "newSession.cloudTaskPlaceholder": "Başarısız olan giriş testini düzelt ve bir pull request aç",
   "newSession.cloudTaskRequired": "Bulut oturumu için görevi açıklayın.",
-  "newSession.cloudPaneName": "Bulut: {task}"
+  "newSession.cloudPaneName": "Bulut: {task}",
+  "sessions.remoteStopFailed": "“{name}” sunucuda sonlandırılamadı: {error}. Orada hâlâ çalışıyor olabilir."
 }

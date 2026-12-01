@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "The agent keeps running and sees its command fail. You can turn this off in Settings › Interface.",
   "runaway.failed": "Could not stop the process: {error}",
   "settings.interface.memoryAutoStop": "Stop runaway processes when memory is almost full",
-  "settings.interface.memoryAutoStopHint": "At critical memory, stops the largest process an agent started (a test run, a build, a dev server) before Windows runs out and freezes. Never the agent itself, never anything in a shell pane.",
+  "settings.interface.memoryAutoStopHint": "At critical memory, stops the largest process an agent started (a test run, a build, a dev server) before Windows runs out and freezes. Only in Claude and Codex panes, never the agent itself.",
   "settings.section.remote": "Remote machines",
   "newSession.runOn": "Run on",
   "newSession.thisComputer": "This computer",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Task",
   "newSession.cloudTaskPlaceholder": "Fix the failing login test and open a pull request",
   "newSession.cloudTaskRequired": "Describe the task for the cloud session.",
-  "newSession.cloudPaneName": "Cloud: {task}"
+  "newSession.cloudPaneName": "Cloud: {task}",
+  "sessions.remoteStopFailed": "Could not end “{name}” on the server: {error}. It may still be running there."
 }

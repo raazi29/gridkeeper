@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "L’agent continue de fonctionner et voit sa commande échouer. Vous pouvez le désactiver dans Réglages › Interface.",
   "runaway.failed": "Impossible d’arrêter le processus : {error}",
   "settings.interface.memoryAutoStop": "Arrêter les processus incontrôlés lorsque la mémoire est presque pleine",
-  "settings.interface.memoryAutoStopHint": "Quand la mémoire devient critique, arrête le plus gros processus lancé par un agent (une série de tests, un build, un serveur de développement) avant que Windows ne soit à court de mémoire et ne se fige. Jamais l’agent lui-même, jamais rien dans un volet shell.",
+  "settings.interface.memoryAutoStopHint": "Quand la mémoire est critique, arrête le plus gros processus lancé par un agent (tests, build, serveur de développement) avant que Windows soit à court et se fige. Uniquement dans les panneaux Claude et Codex, jamais l’agent lui-même.",
   "settings.section.remote": "Machines distantes",
   "newSession.runOn": "Exécuter sur",
   "newSession.thisComputer": "Cet ordinateur",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Tâche",
   "newSession.cloudTaskPlaceholder": "Corriger le test de connexion qui échoue et ouvrir une pull request",
   "newSession.cloudTaskRequired": "Décrivez la tâche pour la session cloud.",
-  "newSession.cloudPaneName": "Cloud : {task}"
+  "newSession.cloudPaneName": "Cloud : {task}",
+  "sessions.remoteStopFailed": "Impossible d’arrêter « {name} » sur le serveur : {error}. Il tourne peut-être encore là-bas."
 }

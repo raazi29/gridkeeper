@@ -306,6 +306,8 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
       if (ps.status === "missing") return;
       const text = cloudTask.trim();
       const claudePath = agents.find((a) => a.kind === "claude" && !a.preset)?.path ?? "claude";
+      // The command runs as a plain program: carry the chosen Claude account's home explicitly.
+      const configDir = profile?.configDir ?? null;
       newSession({
         groupId: target,
         agent: "generic",
@@ -313,6 +315,7 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
         name: name.trim() || t("newSession.cloudPaneName", { task: text.length > 40 ? `${text.slice(0, 40)}…` : text }),
         command: claudePath,
         args: ["--cloud", text],
+        env: configDir ? [{ key: "CLAUDE_CONFIG_DIR", value: configDir }] : [],
         role,
         autoStart: false,
         resumeOnRestore: { mode: "none" },
@@ -459,7 +462,7 @@ export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?:
           </Field>
         )}
 
-        {showAccounts && !host && !cloud && (
+        {showAccounts && !host && (agent === "claude" || !cloud) && (
           <Field
             label={t("newSession.account")}
             warn={

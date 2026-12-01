@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "Der Agent läuft weiter und sieht, dass sein Befehl fehlschlägt. Das lässt sich unter Einstellungen › Oberfläche ausschalten.",
   "runaway.failed": "Der Prozess konnte nicht beendet werden: {error}",
   "settings.interface.memoryAutoStop": "Außer Kontrolle geratene Prozesse beenden, wenn der Speicher fast voll ist",
-  "settings.interface.memoryAutoStopHint": "Bei kritischem Speicherstand wird der größte von einem Agenten gestartete Prozess beendet (ein Testlauf, ein Build, ein Dev-Server), bevor Windows der Speicher ausgeht und alles einfriert. Nie der Agent selbst, nie etwas in einem Shell-Bereich.",
+  "settings.interface.memoryAutoStopHint": "Bei kritisch wenig Speicher wird der größte Prozess beendet, den ein Agent gestartet hat (ein Testlauf, ein Build, ein Dev-Server), bevor Windows der Speicher ausgeht und alles einfriert. Nur in Claude- und Codex-Bereichen, nie der Agent selbst.",
   "settings.section.remote": "Entfernte Rechner",
   "newSession.runOn": "Ausführen auf",
   "newSession.thisComputer": "Dieser Computer",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Aufgabe",
   "newSession.cloudTaskPlaceholder": "Behebe den fehlschlagenden Login-Test und öffne einen Pull Request",
   "newSession.cloudTaskRequired": "Beschreibe die Aufgabe für die Cloud-Sitzung.",
-  "newSession.cloudPaneName": "Cloud: {task}"
+  "newSession.cloudPaneName": "Cloud: {task}",
+  "sessions.remoteStopFailed": "„{name}“ konnte auf dem Server nicht beendet werden: {error}. Es läuft dort möglicherweise noch."
 }

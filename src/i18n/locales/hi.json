@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "एजेंट चलता रहता है और देखता है कि उसकी कमांड विफल हो गई। इसे आप सेटिंग्स › इंटरफ़ेस में बंद कर सकते हैं।",
   "runaway.failed": "प्रोसेस को रोका नहीं जा सका: {error}",
   "settings.interface.memoryAutoStop": "मेमोरी लगभग भरने पर बेकाबू प्रोसेस रोकें",
-  "settings.interface.memoryAutoStopHint": "मेमोरी गंभीर स्तर पर पहुँचने पर, Windows की मेमोरी खत्म होकर फ़्रीज़ होने से पहले, एजेंट द्वारा शुरू किया गया सबसे बड़ा प्रोसेस (टेस्ट रन, बिल्ड, डेव सर्वर) रोक देता है। एजेंट को खुद कभी नहीं, और शेल पेन की किसी चीज़ को भी कभी नहीं।",
+  "settings.interface.memoryAutoStopHint": "मेमोरी गंभीर रूप से कम होने पर, Windows की मेमोरी ख़त्म होकर अटकने से पहले, किसी एजेंट द्वारा शुरू की गई सबसे बड़ी प्रोसेस (टेस्ट रन, बिल्ड, डेव सर्वर) को रोक देता है। सिर्फ़ Claude और Codex पेन में, एजेंट को ख़ुद कभी नहीं।",
   "settings.section.remote": "रिमोट मशीनें",
   "newSession.runOn": "इस पर चलाएँ",
   "newSession.thisComputer": "यह कंप्यूटर",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "काम",
   "newSession.cloudTaskPlaceholder": "फ़ेल हो रहा लॉगिन टेस्ट ठीक करो और एक pull request खोलो",
   "newSession.cloudTaskRequired": "क्लाउड सेशन के लिए काम बताएँ।",
-  "newSession.cloudPaneName": "क्लाउड: {task}"
+  "newSession.cloudPaneName": "क्लाउड: {task}",
+  "sessions.remoteStopFailed": "सर्वर पर “{name}” बंद नहीं हो सका: {error}। हो सकता है वह वहाँ अब भी चल रहा हो।"
 }

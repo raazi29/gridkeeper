@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "El agente sigue funcionando y ve que su comando falla. Puedes desactivarlo en Ajustes › Interfaz.",
   "runaway.failed": "No se pudo detener el proceso: {error}",
   "settings.interface.memoryAutoStop": "Detener procesos descontrolados cuando la memoria esté casi llena",
-  "settings.interface.memoryAutoStopHint": "Con la memoria en estado crítico, detiene el proceso más grande que inició un agente (una ejecución de pruebas, una compilación, un servidor de desarrollo) antes de que Windows se quede sin memoria y se congele. Nunca al agente en sí, nunca nada de un panel de shell.",
+  "settings.interface.memoryAutoStopHint": "Con memoria crítica, detiene el proceso más grande que inició un agente (una ejecución de pruebas, una compilación, un servidor de desarrollo) antes de que Windows se quede sin memoria y se congele. Solo en paneles de Claude y Codex, nunca el agente.",
   "settings.section.remote": "Máquinas remotas",
   "newSession.runOn": "Ejecutar en",
   "newSession.thisComputer": "Este equipo",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Tarea",
   "newSession.cloudTaskPlaceholder": "Corrige la prueba de inicio de sesión que falla y abre una pull request",
   "newSession.cloudTaskRequired": "Describe la tarea para la sesión en la nube.",
-  "newSession.cloudPaneName": "Nube: {task}"
+  "newSession.cloudPaneName": "Nube: {task}",
+  "sessions.remoteStopFailed": "No se pudo terminar «{name}» en el servidor: {error}. Puede que siga ejecutándose allí."
 }

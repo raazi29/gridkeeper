@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "代理会继续运行，并看到其命令失败。你可以在 设置 › 界面 中关闭此功能。",
   "runaway.failed": "无法停止该进程：{error}",
   "settings.interface.memoryAutoStop": "内存几乎用尽时停止失控进程",
-  "settings.interface.memoryAutoStopHint": "内存达到临界水平时，在 Windows 内存耗尽并卡死之前，停止由代理启动的最大进程（测试运行、构建、开发服务器等）。绝不会停止代理本身，也绝不会停止 shell 窗格中的任何内容。",
+  "settings.interface.memoryAutoStopHint": "内存严重不足时，在 Windows 内存耗尽并卡死之前，停止代理启动的最大进程（测试运行、构建、开发服务器）。仅限 Claude 和 Codex 窗格，绝不停止代理本身。",
   "settings.section.remote": "远程机器",
   "newSession.runOn": "运行位置",
   "newSession.thisComputer": "这台电脑",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "任务",
   "newSession.cloudTaskPlaceholder": "修复失败的登录测试并创建一个拉取请求",
   "newSession.cloudTaskRequired": "请描述云端会话要做的任务。",
-  "newSession.cloudPaneName": "云端：{task}"
+  "newSession.cloudPaneName": "云端：{task}",
+  "sessions.remoteStopFailed": "无法在服务器上结束“{name}”：{error}。它可能仍在那里运行。"
 }

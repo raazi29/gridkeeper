@@ -2,7 +2,7 @@
 
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { errorMessage, ipc } from "../lib/ipc";
-import type { AgentKind, RemoteRef, ResumeMode, SessionId, SessionInfo, SessionMeta, SessionSpec, WorktreeRef } from "../lib/types";
+import type { AgentKind, EnvVar, RemoteRef, ResumeMode, SessionId, SessionInfo, SessionMeta, SessionSpec, WorktreeRef } from "../lib/types";
 import { isLive, shouldApplyStartResult, uid, useApp } from "../store/appStore";
 import { clearTerminal, getTerminalSize, writeLocalNotice } from "../terminal/registry";
 import { autoStartable, isBrowserMeta } from "../lib/browserPanes";
@@ -52,6 +52,8 @@ export interface NewSessionOptions {
   noAutoRetry?: boolean;
   /** Run on a remote machine over SSH (`cwd` is then the folder there). */
   remote?: RemoteRef | null;
+  /** Extra environment (e.g. CLAUDE_CONFIG_DIR for a Claude cloud task run as a command). */
+  env?: EnvVar[];
 }
 
 export function newSession(o: NewSessionOptions): SessionId {
@@ -66,7 +68,7 @@ export function newSession(o: NewSessionOptions): SessionId {
     profileId: o.profileId ?? null,
     command: o.command ?? null,
     args: o.args ?? [],
-    env: [],
+    env: o.env ?? [],
     autoStart: o.autoStart ?? true,
     resumeOnRestore: o.resumeOnRestore ?? defaultResume(o.agent, !!tool?.supportsResume),
     preset: o.agent === "generic" ? (o.preset ?? null) : null,
@@ -241,7 +243,17 @@ export async function stopSession(id: SessionId, force = false, opts: { keepRemo
   } catch (e) {
     notify("error", errorMessage(e));
   }
-  if (meta?.remote && !opts.keepRemote) void ipc.remoteStop(meta.remote.hostId, id).catch(() => {});
+  // Awaited: a restart must not start `tmux new -A` before the old tmux session is gone.
+  if (meta?.remote && !opts.keepRemote) await stopRemote(meta.remote, id, meta.name);
+}
+
+/** End a remote session's tmux session on the server; says so when it could not (e.g. the key needs a passphrase). */
+async function stopRemote(remote: RemoteRef, id: SessionId, name: string): Promise<void> {
+  try {
+    await ipc.remoteStop(remote.hostId, id);
+  } catch (e) {
+    notify("error", t("sessions.remoteStopFailed", { name, error: errorMessage(e) }));
+  }
 }
 
 /** Remote sessions: close the connection, leave the agent running on the server (reconnect with Start). */
@@ -271,7 +283,7 @@ export async function restartSession(id: SessionId, resume: ResumeMode = { mode:
   if (isLive(useApp.getState().runtime[id])) {
     await stopSession(id, false);
     if (!(await waitForExit(id, 6000))) {
-      await stopSession(id, true);
+      await stopSession(id, true, { keepRemote: true }); // the server side was already ended above
       await waitForExit(id, 3000);
     }
   }
@@ -291,10 +303,10 @@ export async function closeSession(id: SessionId) {
   }
   // The pane goes away at once; the process is stopped in the background (runtime events still arrive, so
   // waitForExit works without the meta) and the host entry is removed once it has exited.
-  const remote = useApp.getState().persisted.sessions.find((m) => m.id === id)?.remote ?? null;
+  const closing = useApp.getState().persisted.sessions.find((m) => m.id === id);
   useApp.getState().removeSessionMeta(id);
   // A remote agent outlives its connection (tmux): closing the pane ends it on the server too.
-  if (remote) void ipc.remoteStop(remote.hostId, id).catch(() => {});
+  if (closing?.remote) void stopRemote(closing.remote, id, closing.name);
   // A launch held for memory ends here (the released startSession finds no meta and starts nothing).
   releaseHeld([id]);
   if (isLive(useApp.getState().runtime[id])) {

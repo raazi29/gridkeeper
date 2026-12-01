@@ -32,8 +32,10 @@
 //!   ([`find_runaway`], pure): at least [`RUNAWAY_MIN`], inside a session's tree, never the session's own
 //!   root and never an agent executable. In practice a test run, a dev server or a script that keeps
 //!   growing. The banner offers to stop it (`memory_stop_process`); at `critical`, with
-//!   `memory_auto_stop` on, the guard stops it itself (at most once per [`AUTO_STOP_GAP`], never inside a
-//!   plain shell pane, where the user started it by hand) and says so (`memory-stopped`). Stopping one
+//!   `memory_auto_stop` on, the guard stops it itself (at most once per [`AUTO_STOP_GAP`], only in Claude
+//!   and Codex panes: in a shell or command pane the user started it by hand) and says so
+//!   (`memory-stopped`). A launcher shim's child (`cmd.exe` -> `node.exe` running the agent) counts as the
+//!   agent. Stopping one
 //!   process tree loses that run; running out of commit loses every agent at once.
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -209,6 +211,13 @@ pub fn is_protected_exe(name: &str) -> bool {
     )
 }
 
+/// Programs that only launch the real agent (Gridkeeper runs `.cmd` shims through `cmd.exe /d /c`).
+fn is_launcher(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let stem = n.strip_suffix(".exe").unwrap_or(&n);
+    matches!(stem, "cmd" | "sh" | "dash")
+}
+
 struct Index<'a> {
     by_pid: HashMap<u32, &'a ProcMem>,
     children: HashMap<u32, Vec<u32>>,
@@ -254,6 +263,22 @@ impl Index<'_> {
         }
         out
     }
+    /// The session's own process(es): the root, and when the root is a launcher shim (`cmd.exe` running
+    /// an npm `.cmd`, `sh` running a script) its direct children too, since the agent itself (a `node.exe`
+    /// running Claude Code's or Codex's JavaScript) is one level down.
+    fn agent_pids(&self, root: u32) -> HashSet<u32> {
+        let mut out = HashSet::from([root]);
+        if self.by_pid.get(&root).is_some_and(|p| is_launcher(&p.name)) {
+            let created = self.by_pid.get(&root).map(|p| p.created).unwrap_or(0);
+            for &c in self.children.get(&root).map(Vec::as_slice).unwrap_or(&[]) {
+                let cc = self.by_pid.get(&c).map(|p| p.created).unwrap_or(0);
+                if created == 0 || cc == 0 || cc >= created {
+                    out.insert(c);
+                }
+            }
+        }
+        out
+    }
     fn bytes(&self, set: &HashSet<u32>) -> u64 {
         set.iter().filter_map(|pid| self.by_pid.get(pid)).map(|p| p.bytes).sum()
     }
@@ -267,9 +292,10 @@ pub fn find_runaway(procs: &[ProcMem], roots: &[(SessionId, u32)], min: u64) -> 
     let mut best: Option<Runaway> = None;
     for (session, root) in roots {
         let tree = ix.tree(*root);
+        let agent = ix.agent_pids(*root);
         for &pid in &tree {
             let Some(p) = ix.by_pid.get(&pid) else { continue };
-            if pid == *root || is_protected_exe(&p.name) {
+            if agent.contains(&pid) || is_protected_exe(&p.name) {
                 continue;
             }
             // A process's figure includes its descendants, so an outer process (npm, a shell running a
@@ -295,7 +321,7 @@ pub fn find_runaway(procs: &[ProcMem], roots: &[(SessionId, u32)], min: u64) -> 
 /// Returns its tree (protected executables left out), the runaway first.
 pub fn stop_targets(procs: &[ProcMem], root: u32, pid: u32, created: u64) -> Option<Vec<u32>> {
     let ix = index(procs);
-    if pid == root || !ix.tree(root).contains(&pid) {
+    if ix.agent_pids(root).contains(&pid) || !ix.tree(root).contains(&pid) {
         return None;
     }
     let p = ix.by_pid.get(&pid)?;
@@ -839,15 +865,16 @@ fn session_agent(app: &AppHandle, session: &str) -> Option<AgentKind> {
         .map(|s| s.agent)
 }
 
-/// At `critical`, with `memory_auto_stop` on: stop the runaway named in `status`, unless it runs in a
-/// plain shell pane or the last automatic stop was less than [`AUTO_STOP_GAP`] ago.
+/// At `critical`, with `memory_auto_stop` on: stop the runaway named in `status` when it runs in a Claude
+/// or Codex pane and the last automatic stop was at least [`AUTO_STOP_GAP`] ago.
 fn auto_stop(app: &AppHandle, status: &MemoryStatus) {
     if status.level != MemoryLevel::Critical {
         return;
     }
     let Some(r) = status.runaway.as_ref() else { return };
     let enabled = app.try_state::<crate::state::AppCtx>().is_some_and(|ctx| ctx.store.settings().memory_auto_stop);
-    if !enabled || session_agent(app, &r.session_id).is_none_or(|k| k == AgentKind::Powershell) {
+    // Agent panes only: in a shell or a custom-command pane the user started the process by hand.
+    if !enabled || !session_agent(app, &r.session_id).is_some_and(|k| matches!(k, AgentKind::Claude | AgentKind::Codex)) {
         return;
     }
     {
@@ -1061,6 +1088,21 @@ mod tests {
         // The node under b's claude is found when it is the only one (claude itself is skipped).
         let only_b = vec![("b".to_string(), 300)];
         assert_eq!(find_runaway(&procs, &only_b, GIB).map(|r| r.pid), Some(302));
+    }
+
+    #[test]
+    fn an_agent_behind_a_launcher_shim_is_never_the_runaway() {
+        // Claude Code from npm: cmd.exe /c claude.cmd -> node.exe (the agent) -> bash -> python.
+        let procs = vec![
+            p(100, 4, "cmd.exe", 5, 10),
+            p(101, 100, "node.exe", 900, 11),
+            p(102, 101, "bash.exe", 5, 12),
+            p(103, 102, "python.exe", 1500, 13),
+        ];
+        let roots = vec![("a".to_string(), 100)];
+        assert_eq!(find_runaway(&procs, &roots, GIB).map(|r| r.pid), Some(102));
+        assert_eq!(stop_targets(&procs, 100, 101, 11), None, "the agent behind the shim");
+        assert_eq!(stop_targets(&procs, 100, 102, 12), Some(vec![102, 103]));
     }
 
     #[test]

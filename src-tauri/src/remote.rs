@@ -68,16 +68,18 @@ pub fn agent_command(spec: &SessionSpec) -> AppResult<String> {
     let cmd = match spec.agent {
         AgentKind::Claude => {
             let base = spec.command.as_deref().map(str::trim).filter(|c| !c.is_empty()).map(sq).unwrap_or_else(|| "claude".into());
+            // Resume the pinned conversation when its transcript is on the server, else start it under that
+            // id (a restore after the tmux session ended, or a conversation that never got a turn).
+            let pinned = |id: &str| {
+                format!(
+                    "if ls \"${{CLAUDE_CONFIG_DIR:-$HOME/.claude}}\"/projects/*/{id}.jsonl >/dev/null 2>&1; then {base} --resume {id}{user_args}; else {base} --session-id {id}{user_args}; fi"
+                )
+            };
             match (&spec.resume, spec.agent_session_id.as_deref()) {
-                (ResumeMode::Session { id }, _) if is_uuid_like(id) => format!("{base} --resume {id}{user_args}"),
+                (ResumeMode::Session { id }, _) if is_uuid_like(id) => pinned(id),
                 (ResumeMode::Continue, _) => format!("{base} --continue{user_args}"),
                 (ResumeMode::Pick, _) => format!("{base} --resume{user_args}"),
-                (_, Some(id)) if is_uuid_like(id) => {
-                    // Resume the pinned conversation when its transcript is on the server, else start it.
-                    format!(
-                        "if ls \"${{CLAUDE_CONFIG_DIR:-$HOME/.claude}}\"/projects/*/{id}.jsonl >/dev/null 2>&1; then {base} --resume {id}{user_args}; else {base} --session-id {id}{user_args}; fi"
-                    )
-                }
+                (_, Some(id)) if is_uuid_like(id) => pinned(id),
                 _ => format!("{base}{user_args}"),
             }
         }
@@ -364,6 +366,11 @@ mod tests {
         s.agent_session_id = Some("abc-123".into());
         let c = agent_command(&s).unwrap();
         assert!(c.contains("projects/*/abc-123.jsonl") && c.contains("claude --resume abc-123") && c.contains("claude --session-id abc-123"));
+        // A restore resumes the pane's own conversation, and still starts it when the server has no transcript.
+        s.agent_session_id = None;
+        s.resume = ResumeMode::Session { id: "abc-123".into() };
+        let c = agent_command(&s).unwrap();
+        assert!(c.contains("then claude --resume abc-123; else claude --session-id abc-123; fi"));
         s.resume = ResumeMode::Continue;
         s.args = vec!["--model".into(), "opus".into()];
         assert_eq!(agent_command(&s).unwrap(), "claude --continue '--model' 'opus'");

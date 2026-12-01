@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "エージェントは動き続け、コマンドが失敗したことを認識します。設定 › インターフェイスでオフにできます。",
   "runaway.failed": "プロセスを停止できませんでした: {error}",
   "settings.interface.memoryAutoStop": "メモリがほぼ満杯になったら暴走プロセスを停止する",
-  "settings.interface.memoryAutoStopHint": "メモリが危険な水準に達したとき、Windows のメモリが尽きて固まる前に、エージェントが起動した最大のプロセス（テスト実行、ビルド、開発サーバーなど）を停止します。エージェント自体や、シェルペイン内のものは停止しません。",
+  "settings.interface.memoryAutoStopHint": "メモリが危機的に少なくなると、Windows のメモリが尽きて固まる前に、エージェントが起動した最大のプロセス（テスト実行、ビルド、開発サーバーなど）を停止します。Claude と Codex のペインのみで、エージェント自体は停止しません。",
   "settings.section.remote": "リモートマシン",
   "newSession.runOn": "実行先",
   "newSession.thisComputer": "このコンピューター",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "タスク",
   "newSession.cloudTaskPlaceholder": "失敗しているログインテストを直してプルリクエストを作成する",
   "newSession.cloudTaskRequired": "クラウドセッションのタスクを入力してください。",
-  "newSession.cloudPaneName": "クラウド: {task}"
+  "newSession.cloudPaneName": "クラウド: {task}",
+  "sessions.remoteStopFailed": "サーバー上の「{name}」を終了できませんでした: {error}。まだ実行中の可能性があります。"
 }

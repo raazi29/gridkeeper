@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "O agente continua em execução e vê o comando falhar. Você pode desativar isso em Configurações › Interface.",
   "runaway.failed": "Não foi possível encerrar o processo: {error}",
   "settings.interface.memoryAutoStop": "Encerrar processos descontrolados quando a memória estiver quase cheia",
-  "settings.interface.memoryAutoStopHint": "Com a memória em nível crítico, encerra o maior processo iniciado por um agente (uma execução de testes, um build, um servidor de desenvolvimento) antes que o Windows fique sem memória e trave. Nunca o próprio agente, nunca nada em um painel de shell.",
+  "settings.interface.memoryAutoStopHint": "Com memória crítica, encerra o maior processo iniciado por um agente (uma execução de testes, um build, um servidor de desenvolvimento) antes que o Windows fique sem memória e trave. Só em painéis do Claude e do Codex, nunca o próprio agente.",
   "settings.section.remote": "Máquinas remotas",
   "newSession.runOn": "Executar em",
   "newSession.thisComputer": "Este computador",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Tarefa",
   "newSession.cloudTaskPlaceholder": "Corrija o teste de login que está falhando e abra um pull request",
   "newSession.cloudTaskRequired": "Descreva a tarefa para a sessão na nuvem.",
-  "newSession.cloudPaneName": "Nuvem: {task}"
+  "newSession.cloudPaneName": "Nuvem: {task}",
+  "sessions.remoteStopFailed": "Não foi possível encerrar “{name}” no servidor: {error}. Talvez ainda esteja em execução lá."
 }

@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "Агент продолжает работать и видит, что его команда завершилась ошибкой. Это можно отключить в Настройки › Интерфейс.",
   "runaway.failed": "Не удалось остановить процесс: {error}",
   "settings.interface.memoryAutoStop": "Останавливать неуправляемые процессы, когда память почти заполнена",
-  "settings.interface.memoryAutoStopHint": "При критическом уровне памяти останавливает самый крупный процесс, запущенный агентом (прогон тестов, сборку, сервер разработки), прежде чем у Windows закончится память и система зависнет. Никогда не самого агента и никогда ничего в панели оболочки.",
+  "settings.interface.memoryAutoStopHint": "При критической нехватке памяти останавливает самый крупный процесс, запущенный агентом (тесты, сборку, dev-сервер), пока Windows не исчерпала память и не зависла. Только в панелях Claude и Codex и никогда сам агент.",
   "settings.section.remote": "Удалённые машины",
   "newSession.runOn": "Запустить на",
   "newSession.thisComputer": "Этот компьютер",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "Задача",
   "newSession.cloudTaskPlaceholder": "Исправь падающий тест входа и открой pull request",
   "newSession.cloudTaskRequired": "Опишите задачу для облачного сеанса.",
-  "newSession.cloudPaneName": "Облако: {task}"
+  "newSession.cloudPaneName": "Облако: {task}",
+  "sessions.remoteStopFailed": "Не удалось завершить «{name}» на сервере: {error}. Возможно, он там всё ещё работает."
 }

@@ -3068,7 +3068,7 @@
   "runaway.autoDetail": "يستمر الوكيل في العمل ويرى أن أمره قد فشل. يمكنك إيقاف هذا من الإعدادات › الواجهة.",
   "runaway.failed": "تعذر إيقاف العملية: {error}",
   "settings.interface.memoryAutoStop": "إيقاف العمليات الخارجة عن السيطرة عندما تكون الذاكرة شبه ممتلئة",
-  "settings.interface.memoryAutoStopHint": "عند بلوغ الذاكرة مستوى حرجًا، يوقف أكبر عملية بدأها وكيل (تشغيل اختبارات أو بناء أو خادم تطوير) قبل أن تنفد الذاكرة في Windows ويتجمد. لا يوقف الوكيل نفسه أبدًا ولا أي شيء في لوحة صدفة.",
+  "settings.interface.memoryAutoStopHint": "عند انخفاض الذاكرة إلى حد حرج، يوقف أكبر عملية بدأها وكيل (تشغيل اختبارات أو بناء أو خادم تطوير) قبل أن تنفد ذاكرة Windows ويتجمّد. في لوحات Claude وCodex فقط، ولا يوقف الوكيل نفسه أبدًا.",
   "settings.section.remote": "الأجهزة البعيدة",
   "newSession.runOn": "التشغيل على",
   "newSession.thisComputer": "هذا الكمبيوتر",
@@ -3119,5 +3119,6 @@
   "newSession.cloudTask": "المهمة",
   "newSession.cloudTaskPlaceholder": "أصلح اختبار تسجيل الدخول الفاشل وافتح طلب سحب",
   "newSession.cloudTaskRequired": "صف المهمة لجلسة السحابة.",
-  "newSession.cloudPaneName": "سحابة: {task}"
+  "newSession.cloudPaneName": "سحابة: {task}",
+  "sessions.remoteStopFailed": "تعذّر إنهاء «{name}» على الخادم: {error}. ربما لا يزال يعمل هناك."
 }
