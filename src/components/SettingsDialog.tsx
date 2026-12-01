@@ -346,6 +346,7 @@ function AgentsSection() {
         );
       })}
       <AutoContinueSetting />
+      <HeavyGateSetting />
       <CostMeterSetting />
       <ContextSaverSetting />
       <ClaudeHooksSetting />
@@ -369,6 +370,18 @@ function CostMeterSetting() {
         label={t("settings.agents.costMeterLabel")}
         hint={t.rich("settings.agents.costMeterDisclosure", { code: (c) => <code>{c}</code> })}
       />
+    </div>
+  );
+}
+
+/** Heavy-command gate (meter/gate.rs): Claude's builds and tests take turns instead of filling memory at once. */
+function HeavyGateSetting() {
+  const t = useT();
+  const [on, setOn] = useSetting("heavyGate");
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.heavyGate")}</div>
+      <Toggle checked={on !== false} onChange={setOn} label={t("settings.agents.heavyGateLabel")} hint={t("settings.agents.heavyGateHint")} />
     </div>
   );
 }

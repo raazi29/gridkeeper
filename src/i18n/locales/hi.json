@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "{time} पर जारी",
   "autoContinue.chipTitle": "उपयोग सीमा रीसेट होने के बाद Gridkeeper इस एजेंट को जारी रखने के लिए कहेगा। रद्द करने के लिए क्लिक करें।",
   "autoContinue.reconnectGaveUp": "8 कोशिशों के बाद भी दोबारा कनेक्ट नहीं हो सका। सर्वर और कनेक्शन जाँचें, फिर यह सेशन दोबारा शुरू करें।",
-  "autoContinue.limitSkipped": "उपयोग सीमा रीसेट हो गई, लेकिन यह एजेंट व्यस्त था या कुछ पूछ रहा था, इसलिए कुछ टाइप नहीं किया गया। इसे ख़ुद जारी रखें।"
+  "autoContinue.limitSkipped": "उपयोग सीमा रीसेट हो गई, लेकिन यह एजेंट व्यस्त था या कुछ पूछ रहा था, इसलिए कुछ टाइप नहीं किया गया। इसे ख़ुद जारी रखें।",
+  "settings.agents.heavyGate": "भारी कमांड",
+  "settings.agents.heavyGateLabel": "मेमोरी कम होने पर बिल्ड और टेस्ट से पहले रुकें",
+  "settings.agents.heavyGateHint": "Claude पेन: मेमोरी कम रहने तक या 20 सेकंड से कम पहले कोई दूसरा शुरू हुआ हो तो टेस्ट रन, बिल्ड और टाइप चेक रुकते हैं, ताकि कई एजेंट एक साथ मेमोरी न भरें। 10 मिनट बाद वे फिर भी चलते हैं। बाद में शुरू किए गए पेन पर लागू।",
+  "accountSwitch.confirmTitle": "“{name}” को {account} पर जारी रखें?",
+  "accountSwitch.confirmMessage": "Gridkeeper इस एजेंट को रोकेगा, इसकी बातचीत {account} में कॉपी करेगा और वहाँ फिर से शुरू करेगा। जाँच लें कि आपके प्लान की शर्तें एक से ज़्यादा अकाउंट की अनुमति देती हैं।",
+  "accountSwitch.notSignedIn": "{account} में साइन इन नहीं लगता। पहले वहाँ साइन इन करें, नहीं तो Claude शुरू होते समय पूछेगा।",
+  "accountSwitch.confirm": "अकाउंट बदलें",
+  "accountSwitch.failed": "बातचीत को नहीं ले जाया जा सका: {error}",
+  "accountSwitch.done": "“{name}” अब {account} पर चल रहा है।",
+  "accountSwitch.toastAction": "{account} पर जारी रखें",
+  "menu.session.continueOnAccount": "दूसरे अकाउंट पर जारी रखें"
 }

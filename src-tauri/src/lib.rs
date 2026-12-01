@@ -32,6 +32,7 @@
 //! - `webview_guard` reload / rebuild the main window when a WebView2 process dies
 //! - `hang_watch`  rebuild the main window when its UI thread is stuck waiting on a stalled WebView2
 
+pub mod account_switch;
 pub mod accounts;
 pub mod agent_browser;
 pub mod adapters;
@@ -245,6 +246,7 @@ pub fn run() {
             memguard::memory_stop_process,
             remote::remote_check,
             remote::remote_stop,
+            account_switch::claude_copy_conversation,
             phone::phone_alerts_get,
             phone::phone_alerts_set,
             phone::phone_alerts_new_topic,

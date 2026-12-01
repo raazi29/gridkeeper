@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "Continua às {time}",
   "autoContinue.chipTitle": "O Gridkeeper vai pedir a este agente que continue quando o limite de uso for redefinido. Clique para cancelar.",
   "autoContinue.reconnectGaveUp": "Não foi possível reconectar após 8 tentativas. Verifique o servidor e a conexão e inicie esta sessão de novo.",
-  "autoContinue.limitSkipped": "O limite de uso foi redefinido, mas este agente estava ocupado ou perguntando algo, então nada foi digitado. Continue-o você mesmo."
+  "autoContinue.limitSkipped": "O limite de uso foi redefinido, mas este agente estava ocupado ou perguntando algo, então nada foi digitado. Continue-o você mesmo.",
+  "settings.agents.heavyGate": "Comandos pesados",
+  "settings.agents.heavyGateLabel": "Esperar antes de builds e testes quando faltar memória",
+  "settings.agents.heavyGateHint": "Painéis do Claude: execuções de testes, builds e verificações de tipos esperam enquanto falta memória ou se outra começou há menos de 20 s, para que vários agentes nunca encham a memória ao mesmo tempo. Depois de 10 minutos, rodam mesmo assim. Vale para painéis iniciados depois.",
+  "accountSwitch.confirmTitle": "Continuar “{name}” em {account}?",
+  "accountSwitch.confirmMessage": "O Gridkeeper para este agente, copia a conversa para {account} e a retoma lá. Verifique se os termos do seu plano permitem usar mais de uma conta.",
+  "accountSwitch.notSignedIn": "{account} não parece estar conectada. Entre nela primeiro, ou o Claude vai pedir ao iniciar.",
+  "accountSwitch.confirm": "Trocar de conta",
+  "accountSwitch.failed": "Não foi possível mover a conversa: {error}",
+  "accountSwitch.done": "“{name}” agora roda em {account}.",
+  "accountSwitch.toastAction": "Continuar em {account}",
+  "menu.session.continueOnAccount": "Continuar em outra conta"
 }

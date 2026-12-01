@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "Continues {time}",
   "autoContinue.chipTitle": "Gridkeeper will tell this agent to continue after its usage limit resets. Click to cancel.",
   "autoContinue.reconnectGaveUp": "Could not reconnect after 8 tries. Check the server and the connection, then start this session again.",
-  "autoContinue.limitSkipped": "The usage limit has reset, but this agent was busy or asking something, so nothing was typed. Continue it yourself."
+  "autoContinue.limitSkipped": "The usage limit has reset, but this agent was busy or asking something, so nothing was typed. Continue it yourself.",
+  "settings.agents.heavyGate": "Heavy commands",
+  "settings.agents.heavyGateLabel": "Wait before builds and tests when memory is short",
+  "settings.agents.heavyGateHint": "Claude panes: test runs, builds and type checks wait while memory is short or another one started less than 20 s ago, so several agents never fill the memory at once. They run anyway after 10 minutes. Applies to newly started panes.",
+  "accountSwitch.confirmTitle": "Continue “{name}” on {account}?",
+  "accountSwitch.confirmMessage": "Gridkeeper stops this agent, copies its conversation to {account} and resumes it there. Check that your plan’s terms allow using more than one account.",
+  "accountSwitch.notSignedIn": "{account} does not look signed in. Sign in there first, or Claude will ask when it starts.",
+  "accountSwitch.confirm": "Switch account",
+  "accountSwitch.failed": "Could not move the conversation: {error}",
+  "accountSwitch.done": "“{name}” now runs on {account}.",
+  "accountSwitch.toastAction": "Continue on {account}",
+  "menu.session.continueOnAccount": "Continue on account"
 }

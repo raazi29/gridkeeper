@@ -244,6 +244,9 @@ export const ipc = {
   remoteCheck: (host: RemoteHost) => invoke<RemoteCheck>("remote_check", { host }),
   /** End a remote session's tmux session on the server (best effort). */
   remoteStop: (hostId: string, sessionId: string) => invoke<void>("remote_stop", { hostId, sessionId }),
+  /** Copy a Claude conversation's files to another account's folder (account_switch.rs). Profile null = Default. */
+  claudeCopyConversation: (fromProfile: string | null, toProfile: string | null, conversationId: string) =>
+    invoke<number>("claude_copy_conversation", { fromProfile, toProfile, conversationId }),
   // Brain: long-term project memory in <projectDir>/.gridkeeper/brain/ (notes/, inbox/, generated INDEX.md).
   // Agents' direct edits arrive as EVT_MISSION_CHANGED with file "brain" while a mission watch is held.
   /** Every note and suggestion; missing folder = exists false. Also refreshes a stale INDEX.md. */

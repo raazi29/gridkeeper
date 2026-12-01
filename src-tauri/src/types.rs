@@ -670,6 +670,10 @@ pub struct Settings {
     /// Remote machines sessions can run on over SSH (see `remote`).
     #[serde(default)]
     pub remote_hosts: Vec<RemoteHost>,
+    /// Claude panes: builds, tests and type checks wait while memory is short or another one just
+    /// started (`meter::gate`, a PreToolUse hook). Applies to newly started panes.
+    #[serde(default = "default_true")]
+    pub heavy_gate: bool,
 }
 
 fn default_browser_engine() -> String {
@@ -834,6 +838,7 @@ impl Default for Settings {
             low_memory_hold: true,
             memory_auto_stop: true,
             remote_hosts: Vec::new(),
+            heavy_gate: true,
         }
     }
 }

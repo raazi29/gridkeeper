@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "Weiter um {time}",
   "autoContinue.chipTitle": "Gridkeeper sagt diesem Agenten nach dem Zurücksetzen seines Nutzungslimits, dass er weitermachen soll. Klicken zum Abbrechen.",
   "autoContinue.reconnectGaveUp": "Nach 8 Versuchen keine Verbindung. Prüfe Server und Verbindung und starte diese Sitzung dann erneut.",
-  "autoContinue.limitSkipped": "Das Nutzungslimit ist zurückgesetzt, aber dieser Agent war beschäftigt oder hat etwas gefragt, daher wurde nichts eingegeben. Setze ihn selbst fort."
+  "autoContinue.limitSkipped": "Das Nutzungslimit ist zurückgesetzt, aber dieser Agent war beschäftigt oder hat etwas gefragt, daher wurde nichts eingegeben. Setze ihn selbst fort.",
+  "settings.agents.heavyGate": "Aufwendige Befehle",
+  "settings.agents.heavyGateLabel": "Vor Builds und Tests warten, wenn der Speicher knapp ist",
+  "settings.agents.heavyGateHint": "Claude-Bereiche: Testläufe, Builds und Typprüfungen warten, solange der Speicher knapp ist oder vor weniger als 20 s ein anderer gestartet wurde, damit mehrere Agenten den Speicher nie gleichzeitig füllen. Nach 10 Minuten laufen sie trotzdem. Gilt für neu gestartete Bereiche.",
+  "accountSwitch.confirmTitle": "„{name}“ mit {account} fortsetzen?",
+  "accountSwitch.confirmMessage": "Gridkeeper stoppt diesen Agenten, kopiert seine Unterhaltung zu {account} und setzt sie dort fort. Prüfe, ob die Bedingungen deines Plans mehrere Konten erlauben.",
+  "accountSwitch.notSignedIn": "{account} scheint nicht angemeldet zu sein. Melde dich dort zuerst an, sonst fragt Claude beim Start.",
+  "accountSwitch.confirm": "Konto wechseln",
+  "accountSwitch.failed": "Die Unterhaltung konnte nicht verschoben werden: {error}",
+  "accountSwitch.done": "„{name}“ läuft jetzt mit {account}.",
+  "accountSwitch.toastAction": "Mit {account} fortsetzen",
+  "menu.session.continueOnAccount": "Mit Konto fortsetzen"
 }

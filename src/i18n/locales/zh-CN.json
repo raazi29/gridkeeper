@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "{time} 继续",
   "autoContinue.chipTitle": "使用额度重置后，Gridkeeper 会让此代理继续工作。点击取消。",
   "autoContinue.reconnectGaveUp": "尝试 8 次后仍无法重新连接。请检查服务器和网络连接，然后重新启动此会话。",
-  "autoContinue.limitSkipped": "使用额度已重置，但此代理正忙或在提问，因此没有输入任何内容。请手动继续。"
+  "autoContinue.limitSkipped": "使用额度已重置，但此代理正忙或在提问，因此没有输入任何内容。请手动继续。",
+  "settings.agents.heavyGate": "繁重命令",
+  "settings.agents.heavyGateLabel": "内存不足时在构建和测试前等待",
+  "settings.agents.heavyGateHint": "Claude 窗格：内存不足时，或另一个繁重命令在 20 秒内刚开始时，测试运行、构建和类型检查会等待，避免多个代理同时占满内存。10 分钟后无论如何都会运行。适用于之后启动的窗格。",
+  "accountSwitch.confirmTitle": "在 {account} 上继续“{name}”？",
+  "accountSwitch.confirmMessage": "Gridkeeper 会停止此代理，把它的对话复制到 {account} 并在那里继续。请确认你的套餐条款允许使用多个账号。",
+  "accountSwitch.notSignedIn": "{account} 似乎未登录。请先登录，否则 Claude 启动时会要求登录。",
+  "accountSwitch.confirm": "切换账号",
+  "accountSwitch.failed": "无法移动对话：{error}",
+  "accountSwitch.done": "“{name}”现在在 {account} 上运行。",
+  "accountSwitch.toastAction": "在 {account} 上继续",
+  "menu.session.continueOnAccount": "在其他账号上继续"
 }

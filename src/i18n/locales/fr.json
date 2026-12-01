@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "Reprise à {time}",
   "autoContinue.chipTitle": "Gridkeeper demandera à cet agent de continuer une fois sa limite d’utilisation réinitialisée. Cliquez pour annuler.",
   "autoContinue.reconnectGaveUp": "Reconnexion impossible après 8 essais. Vérifiez le serveur et la connexion, puis relancez cette session.",
-  "autoContinue.limitSkipped": "La limite d’utilisation est réinitialisée, mais cet agent était occupé ou posait une question : rien n’a été saisi. Relancez-le vous-même."
+  "autoContinue.limitSkipped": "La limite d’utilisation est réinitialisée, mais cet agent était occupé ou posait une question : rien n’a été saisi. Relancez-le vous-même.",
+  "settings.agents.heavyGate": "Commandes lourdes",
+  "settings.agents.heavyGateLabel": "Attendre avant les builds et les tests quand la mémoire manque",
+  "settings.agents.heavyGateHint": "Panneaux Claude : les tests, builds et vérifications de types attendent tant que la mémoire manque ou qu’un autre a démarré il y a moins de 20 s, pour que plusieurs agents ne remplissent jamais la mémoire en même temps. Après 10 minutes, ils s’exécutent quand même. S’applique aux panneaux démarrés ensuite.",
+  "accountSwitch.confirmTitle": "Continuer « {name} » sur {account} ?",
+  "accountSwitch.confirmMessage": "Gridkeeper arrête cet agent, copie sa conversation vers {account} et la reprend là-bas. Vérifiez que les conditions de votre forfait autorisent plusieurs comptes.",
+  "accountSwitch.notSignedIn": "{account} ne semble pas connecté. Connectez-vous d’abord, sinon Claude le demandera au démarrage.",
+  "accountSwitch.confirm": "Changer de compte",
+  "accountSwitch.failed": "Impossible de déplacer la conversation : {error}",
+  "accountSwitch.done": "« {name} » tourne maintenant sur {account}.",
+  "accountSwitch.toastAction": "Continuer sur {account}",
+  "menu.session.continueOnAccount": "Continuer sur un autre compte"
 }

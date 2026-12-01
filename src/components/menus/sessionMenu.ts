@@ -19,6 +19,7 @@ import { isBrowserMeta } from "../../lib/browserPanes";
 import { isBrowserCapable, openAgentBrowser, sessionRow, setBrowserEnabled, useAgentBrowser } from "../agentBrowser/store";
 import { usePorts } from "../../store/ports";
 import { toggleSessionMute } from "../../actions/notifyPrefs";
+import { canSwitch, continueOnAccount, otherAccounts } from "../../actions/accountSwitch";
 import { clearSession, copyOutput, disconnectSession, hideView, restartSession, showView, startSession, stopSession } from "../../actions/sessions";
 import { BUILTIN_ROLES, isBuiltinRole, roleInfo } from "../../lib/roles";
 import type { AgentKind, ResumeMode, SessionId } from "../../lib/types";
@@ -255,6 +256,15 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
   // ---- lifecycle
   items.push("separator");
   const conv = isConversational(st.agent);
+  // Move the conversation to another Claude account (e.g. at a usage limit): accountSwitch.ts asks first.
+  if (st.agent === "claude" && canSwitch(id)) {
+    const others = otherAccounts(useApp.getState().profiles, useApp.getState().persisted.sessions.find((m) => m.id === id)?.profileId ?? null);
+    if (others.length > 0)
+      items.push({
+        label: t("menu.session.continueOnAccount"),
+        children: others.map((p) => ({ label: p.name, onSelect: () => void continueOnAccount(id, p.id) })),
+      });
+  }
   if (st.live && st.agent === "claude") {
     items.push({
       label: t("menu.session.context"),

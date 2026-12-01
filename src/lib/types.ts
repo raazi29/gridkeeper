@@ -409,6 +409,8 @@ export interface Settings {
   memoryAutoStop?: boolean;
   /** Machines sessions can run on over SSH. */
   remoteHosts?: RemoteHost[];
+  /** Claude panes: builds / tests / type checks wait while memory is short or another just started (default on). */
+  heavyGate?: boolean;
 }
 
 /** A machine sessions can run on over SSH (a VPS, an Oracle Cloud free VM, a home server). */
@@ -632,6 +634,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lowMemoryHold: true,
   memoryAutoStop: true,
   remoteHosts: [],
+  heavyGate: true,
 };
 
 // ---- Mission (shared task board file) ------------------------------------------------------------

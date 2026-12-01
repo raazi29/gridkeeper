@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "{time} に再開",
   "autoContinue.chipTitle": "利用上限がリセットされた後、Gridkeeper がこのエージェントに続行を指示します。クリックで取り消し。",
   "autoContinue.reconnectGaveUp": "8 回試しても再接続できませんでした。サーバーと接続を確認してから、このセッションを再度開始してください。",
-  "autoContinue.limitSkipped": "利用上限はリセットされましたが、このエージェントは作業中か質問中だったため何も入力しませんでした。手動で続行してください。"
+  "autoContinue.limitSkipped": "利用上限はリセットされましたが、このエージェントは作業中か質問中だったため何も入力しませんでした。手動で続行してください。",
+  "settings.agents.heavyGate": "重いコマンド",
+  "settings.agents.heavyGateLabel": "メモリ不足時はビルドとテストの前に待機する",
+  "settings.agents.heavyGateHint": "Claude ペイン: メモリが不足している間、または別の重いコマンドの開始から 20 秒以内は、テスト実行・ビルド・型チェックを待機させ、複数のエージェントが同時にメモリを使い切らないようにします。10 分経つと待たずに実行します。以降に開始したペインに適用されます。",
+  "accountSwitch.confirmTitle": "「{name}」を {account} で続行しますか？",
+  "accountSwitch.confirmMessage": "Gridkeeper はこのエージェントを停止し、会話を {account} にコピーしてそこで再開します。プランの規約で複数アカウントの利用が認められているか確認してください。",
+  "accountSwitch.notSignedIn": "{account} はサインインしていないようです。先にサインインしてください。しない場合は起動時に Claude が求めます。",
+  "accountSwitch.confirm": "アカウントを切り替え",
+  "accountSwitch.failed": "会話を移動できませんでした: {error}",
+  "accountSwitch.done": "「{name}」は {account} で実行中です。",
+  "accountSwitch.toastAction": "{account} で続行",
+  "menu.session.continueOnAccount": "別のアカウントで続行"
 }

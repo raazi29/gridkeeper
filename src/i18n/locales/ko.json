@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "{time}에 계속",
   "autoContinue.chipTitle": "사용 한도가 초기화되면 Gridkeeper가 이 에이전트에게 계속하라고 알립니다. 클릭하여 취소하세요.",
   "autoContinue.reconnectGaveUp": "8번 시도했지만 다시 연결하지 못했습니다. 서버와 연결을 확인한 뒤 이 세션을 다시 시작하세요.",
-  "autoContinue.limitSkipped": "사용 한도가 초기화되었지만 이 에이전트가 작업 중이거나 질문 중이어서 아무것도 입력하지 않았습니다. 직접 계속하세요."
+  "autoContinue.limitSkipped": "사용 한도가 초기화되었지만 이 에이전트가 작업 중이거나 질문 중이어서 아무것도 입력하지 않았습니다. 직접 계속하세요.",
+  "settings.agents.heavyGate": "무거운 명령",
+  "settings.agents.heavyGateLabel": "메모리가 부족하면 빌드와 테스트 전에 대기",
+  "settings.agents.heavyGateHint": "Claude 창: 메모리가 부족하거나 다른 무거운 명령이 20초 이내에 시작되었다면 테스트 실행, 빌드, 타입 검사가 기다려서 여러 에이전트가 동시에 메모리를 채우지 않게 합니다. 10분이 지나면 그대로 실행합니다. 이후에 시작한 창에 적용됩니다.",
+  "accountSwitch.confirmTitle": "“{name}”을(를) {account}에서 계속할까요?",
+  "accountSwitch.confirmMessage": "Gridkeeper가 이 에이전트를 중지하고 대화를 {account}(으)로 복사한 뒤 거기서 이어 갑니다. 플랜 약관이 여러 계정 사용을 허용하는지 확인하세요.",
+  "accountSwitch.notSignedIn": "{account}에 로그인되어 있지 않은 것 같습니다. 먼저 로그인하세요. 그렇지 않으면 Claude가 시작할 때 요청합니다.",
+  "accountSwitch.confirm": "계정 전환",
+  "accountSwitch.failed": "대화를 옮기지 못했습니다: {error}",
+  "accountSwitch.done": "“{name}”이(가) 이제 {account}에서 실행됩니다.",
+  "accountSwitch.toastAction": "{account}에서 계속",
+  "menu.session.continueOnAccount": "다른 계정에서 계속"
 }

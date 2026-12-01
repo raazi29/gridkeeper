@@ -13,6 +13,7 @@
 
 import { create } from "zustand";
 import { t } from "../i18n";
+import { isSignedIn } from "../lib/accounts";
 import { ipc } from "../lib/ipc";
 import type { SessionId, SessionInfo } from "../lib/types";
 import { isLive, useApp } from "../store/appStore";
@@ -59,6 +60,8 @@ export const CONTINUE_AFTER_CRASH =
   "Gridkeeper was interrupted (a crash, a freeze or a restart) while you were working. Continue the task from " +
   "where you stopped. Check what is already done before repeating anything.";
 export const CONTINUE_AFTER_LIMIT = "The usage limit has reset. Continue the task from where you stopped.";
+export const CONTINUE_AFTER_SWITCH =
+  "This conversation was moved to another account after a usage limit. Continue the task from where you stopped.";
 
 /**
  * An exit code that means the process was killed or crashed, not that it quit. Windows: NTSTATUS errors
@@ -231,7 +234,7 @@ async function typeLine(id: SessionId, text: string): Promise<void> {
   await ipc.sessionWrite(id, "\r");
 }
 
-async function continueWhenReady(id: SessionId, text: string): Promise<void> {
+export async function continueWhenReady(id: SessionId, text: string): Promise<void> {
   if (!(await waitUntilReady(id))) {
     writeLocalNotice(id, t("autoContinue.notReady"));
     return;
@@ -375,9 +378,21 @@ async function checkLimit(id: SessionId): Promise<void> {
   scheduled.set(id, { at, timer });
   publish();
   writeLocalNotice(id, t("autoContinue.paneLimit", { time: when }));
+  // Another Claude account signed in: offer to carry on there now instead of waiting (always asked first).
+  const st = useApp.getState();
+  const other =
+    meta?.agent === "claude" && !meta.remote && meta.agentSessionId
+      ? st.profiles.find((p) => p.id !== (meta.profileId ?? "default") && isSignedIn(p))
+      : undefined;
   actionToast(
-    { kind: "info", message: t("autoContinue.limit", { name: meta?.name ?? id, time: when }), action: { label: t("common.cancel"), run: () => cancelLimitResume(id) } },
-    12000,
+    {
+      kind: "info",
+      message: t("autoContinue.limit", { name: meta?.name ?? id, time: when }),
+      action: other
+        ? { label: t("accountSwitch.toastAction", { account: other.name }), run: () => void import("./accountSwitch").then((m) => m.continueOnAccount(id, other.id)) }
+        : { label: t("common.cancel"), run: () => cancelLimitResume(id) },
+    },
+    other ? 30000 : 12000,
   );
 }
 

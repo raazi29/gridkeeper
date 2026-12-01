@@ -3143,5 +3143,16 @@
   "autoContinue.chip": "{time} itibarıyla devam",
   "autoContinue.chipTitle": "Gridkeeper, kullanım sınırı sıfırlandıktan sonra bu ajana devam etmesini söyleyecek. İptal etmek için tıklayın.",
   "autoContinue.reconnectGaveUp": "8 denemeden sonra yeniden bağlanılamadı. Sunucuyu ve bağlantıyı kontrol edip bu oturumu yeniden başlatın.",
-  "autoContinue.limitSkipped": "Kullanım sınırı sıfırlandı ancak bu ajan meşguldü ya da bir şey soruyordu, bu yüzden hiçbir şey yazılmadı. Kendiniz devam ettirin."
+  "autoContinue.limitSkipped": "Kullanım sınırı sıfırlandı ancak bu ajan meşguldü ya da bir şey soruyordu, bu yüzden hiçbir şey yazılmadı. Kendiniz devam ettirin.",
+  "settings.agents.heavyGate": "Ağır komutlar",
+  "settings.agents.heavyGateLabel": "Bellek azken derleme ve testlerden önce bekle",
+  "settings.agents.heavyGateHint": "Claude bölmeleri: test çalıştırmaları, derlemeler ve tür denetimleri bellek azken ya da bir diğeri 20 sn’den kısa süre önce başladıysa bekler; böylece birden çok ajan belleği aynı anda doldurmaz. 10 dakika sonra yine de çalışırlar. Yeni başlatılan bölmeler için geçerlidir.",
+  "accountSwitch.confirmTitle": "“{name}” {account} hesabında sürdürülsün mü?",
+  "accountSwitch.confirmMessage": "Gridkeeper bu ajanı durdurur, konuşmasını {account} hesabına kopyalar ve orada sürdürür. Planınızın koşullarının birden fazla hesaba izin verdiğinden emin olun.",
+  "accountSwitch.notSignedIn": "{account} hesabında oturum açılmamış görünüyor. Önce orada oturum açın, yoksa Claude başlarken soracak.",
+  "accountSwitch.confirm": "Hesap değiştir",
+  "accountSwitch.failed": "Konuşma taşınamadı: {error}",
+  "accountSwitch.done": "“{name}” artık {account} hesabında çalışıyor.",
+  "accountSwitch.toastAction": "{account} ile sürdür",
+  "menu.session.continueOnAccount": "Başka hesapta sürdür"
 }

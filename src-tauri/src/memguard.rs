@@ -824,6 +824,11 @@ fn build_status(app: &AppHandle, reading: Reading, level: MemoryLevel) -> Memory
     status
 }
 
+/// (free, limit) of commit right now, with growable page files counted (the gate helper's reading).
+pub fn commit_reading() -> Option<(u64, u64)> {
+    plat::read().map(|r| (r.free, r.limit))
+}
+
 /// Live sessions' root processes.
 fn session_roots(app: &AppHandle) -> Vec<(SessionId, u32)> {
     app.try_state::<crate::state::AppCtx>().map(|ctx| ctx.sessions.root_pids()).unwrap_or_default()

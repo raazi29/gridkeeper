@@ -264,7 +264,7 @@ export function disconnectSession(id: SessionId) {
 }
 
 /** Wait until the session is no longer live (or timeout). */
-function waitForExit(id: SessionId, timeoutMs: number): Promise<boolean> {
+export function waitForExit(id: SessionId, timeoutMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     if (!isLive(useApp.getState().runtime[id])) return resolve(true);
     const t = window.setTimeout(() => {
