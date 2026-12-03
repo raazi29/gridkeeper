@@ -10,7 +10,7 @@ import { findGroupOf, isLive, useApp } from "../store/appStore";
 import { usePorts } from "../store/ports";
 import { confirmDialog } from "../store/uiStore";
 import { notify } from "./notify";
-import { readyForInput } from "./turnLedger";
+import { readyForInput, readyToType } from "./turnLedger";
 
 const AGENTS: AgentKind[] = ["claude", "codex", "generic"];
 
@@ -69,7 +69,7 @@ export async function sendPageErrors(paneId: SessionId): Promise<void> {
     return;
   }
   // Only into a prompt that is waiting for a new request: Enter would answer a permission question.
-  if (!readyForInput(target)) {
+  if (!(await readyToType(target))) {
     notify("warn", t("pageErrors.notReady"));
     return;
   }
@@ -83,12 +83,13 @@ export async function sendPageErrors(paneId: SessionId): Promise<void> {
   });
   if (!ok) return;
   // The dialog can stay open for a while: the agent may have reached a question meanwhile.
-  if (!readyForInput(target)) {
+  if (!(await readyToType(target))) {
     notify("warn", t("pageErrors.notReady"));
     return;
   }
   await ipc.sessionWrite(target, text);
   await new Promise((r) => setTimeout(r, 80));
+  // The errors' own words are on screen now: only the state is checked again before Enter.
   if (!readyForInput(target)) {
     notify("warn", t("pageErrors.notReady"));
     return;

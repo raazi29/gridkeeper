@@ -17,6 +17,7 @@ import { hookWaitReason, useAttention } from "../store/attention";
 import { useMemGuard } from "../store/memguard";
 import { actionToast, confirmDialog } from "../store/uiStore";
 import { menuOnScreen, screenTail } from "../terminal/screen";
+import { looksLikeQuestion } from "./starterPrompt";
 import { notify } from "./notify";
 
 const AGENTS: AgentKind[] = ["claude", "codex", "generic"];
@@ -127,12 +128,22 @@ async function timedSnapshot(cwd: string): Promise<TurnSnapshot> {
   }
 }
 
-/** A pane that is waiting at its prompt: typing a line there starts a new request, never answers a question.
- *  Hooks only report Claude's questions while the cost meter is on, and nothing reports the startup screens
- *  (folder trust, login, updates), so the screen itself is checked for a selection menu too. */
+/** A pane that is waiting at its prompt by its state: idle or done, no hook-reported question (pure over state).
+ *  Not enough alone before typing: see readyToType. */
 export function readyForInput(id: SessionId): boolean {
   const a = useAttention.getState().sessions[id];
-  return isLive(useApp.getState().runtime[id]) && (a?.state === "idle" || a?.state === "done") && !hookWaitReason(a) && !menuOnScreen(screenTail(id));
+  return isLive(useApp.getState().runtime[id]) && (a?.state === "idle" || a?.state === "done") && !hookWaitReason(a);
+}
+
+/** Typing a line there starts a new request, never answers a question. Hooks only report Claude's questions while
+ *  the cost meter is on, and nothing reports the startup screens (folder trust, login), so the screen is read too:
+ *  the live terminal when the pane has one here, else the output Rust keeps. Unknown counts as asking. */
+export async function readyToType(id: SessionId): Promise<boolean> {
+  if (!readyForInput(id)) return false;
+  const text = screenTail(id)?.join("\n") ?? (await ipc.sessionOutputTail(id, 3000).catch(() => null));
+  if (text == null) return false;
+  const lines = text.split("\n").filter((l) => l.trim() !== "").slice(-14);
+  return !menuOnScreen(lines) && !looksLikeQuestion(lines.join("\n")) && readyForInput(id);
 }
 
 function onInput(id: SessionId, data: string) {
@@ -265,9 +276,10 @@ export async function undoTurn(turn: Turn): Promise<void> {
 /** Type a note into the agent, only while it waits for a new request; checked again right before Enter, so a
  *  question that appeared meanwhile keeps the line unsent. */
 async function tellAgent(id: SessionId, text: string): Promise<void> {
-  if (!readyForInput(id)) return;
+  if (!(await readyToType(id))) return;
   await ipc.sessionWrite(id, text);
   await new Promise((r) => setTimeout(r, 80));
+  // The typed line is on screen now: its own words must not count as a question, so only the state is re-checked.
   if (readyForInput(id)) await ipc.sessionWrite(id, "\r");
 }
 

@@ -1282,7 +1282,7 @@ export function disposeTerminal(id: SessionId): void {
 // (terminal/screen.ts). Reads at most one screen of rows: no cost worth caching.
 setScreenReader((id, rows) => {
   const e = entries.get(id);
-  if (!e) return [];
+  if (!e) return null;
   const b = e.term.buffer.active;
   const lines: string[] = [];
   // baseY, not viewportY: the live screen even while the user has scrolled up.

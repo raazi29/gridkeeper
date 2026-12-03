@@ -22,6 +22,7 @@ import { actionToast } from "../store/uiStore";
 import { writeLocalNotice } from "../terminal/registry";
 import { isBackground } from "./background";
 import { startSession } from "./sessions";
+import { readyToType } from "./turnLedger";
 
 // ---- preferences (per machine) --------------------------------------------------------------------------
 
@@ -236,7 +237,9 @@ async function typeLine(id: SessionId, text: string): Promise<void> {
 }
 
 export async function continueWhenReady(id: SessionId, text: string): Promise<void> {
-  if (!(await waitUntilReady(id))) {
+  // Quiet after startup is not enough: a resumed agent can stop at a menu (login, folder trust), and output
+  // going quiet there looks the same.
+  if (!(await waitUntilReady(id)) || !(await readyToType(id))) {
     writeLocalNotice(id, t("autoContinue.notReady"));
     return;
   }
@@ -373,9 +376,9 @@ async function checkLimit(id: SessionId): Promise<void> {
     scheduled.delete(id);
     publish();
     if (!isLive(useApp.getState().runtime[id])) return;
-    const s = useAttention.getState().sessions[id]?.state;
-    // Only at a plain prompt: working = someone continued it already; waiting = a menu or question is open.
-    if (s !== "idle" && s !== "done") {
+    // Only at a plain prompt: working = someone continued it already; waiting, a hook-reported question or a
+    // menu on screen = Enter would answer it.
+    if (!(await readyToType(id))) {
       writeLocalNotice(id, t("autoContinue.limitSkipped"));
       return;
     }
