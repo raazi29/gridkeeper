@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "Commits feitos durante o turno permanecem; só os arquivos mudam.",
   "turns.undo": "Desfazer turno",
   "turns.tellAgent": "Nota: desfiz as alterações de arquivos do seu último turno ({restored} restaurados, {removed} removidos, {skipped} mantidos porque mudaram depois). Releia os arquivos antes de continuar.",
+  "turns.tellAgentRedo": "Nota: refiz as alterações de arquivos do seu último turno que eu tinha desfeito ({restored} restaurados, {removed} removidos, {skipped} mantidos porque mudaram depois). Releia os arquivos antes de continuar.",
   "turns.undoError": "Não foi possível desfazer o turno: {error}",
   "turns.redo": "Refazer turno",
   "turns.dialogTitle": "Último turno de {name}",

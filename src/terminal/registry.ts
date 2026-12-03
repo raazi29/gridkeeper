@@ -46,6 +46,7 @@ import { isWindows } from "../lib/platform";
 import { splitForWrite } from "./writeChunks";
 import { emitTerminalMenu, rightClickDecision } from "./menuBridge";
 import { clampZoom, zoomStep } from "./zoom";
+import { setScreenReader } from "./screen";
 import { noteTerminalCols } from "../actions/narrowPanes";
 
 export interface RendererStatus {
@@ -1276,6 +1277,19 @@ export function disposeTerminal(id: SessionId): void {
   scheduleReconcile(0);
   emitStatus();
 }
+
+// The bottom of the visible screen, blank rows dropped, for checks before Gridkeeper types into an agent
+// (terminal/screen.ts). Reads at most one screen of rows: no cost worth caching.
+setScreenReader((id, rows) => {
+  const e = entries.get(id);
+  if (!e) return [];
+  const b = e.term.buffer.active;
+  const lines: string[] = [];
+  // baseY, not viewportY: the live screen even while the user has scrolled up.
+  for (let i = b.baseY; i < Math.min(b.length, b.baseY + e.term.rows); i++) lines.push(b.getLine(i)?.translateToString(true) ?? "");
+  const filled = lines.filter((l) => l.trim() !== "");
+  return filled.slice(-rows);
+});
 
 // ---- debug hooks ----------------------------------------------------------------------------
 

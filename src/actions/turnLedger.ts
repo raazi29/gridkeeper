@@ -16,6 +16,7 @@ import { isLive, useApp } from "../store/appStore";
 import { hookWaitReason, useAttention } from "../store/attention";
 import { useMemGuard } from "../store/memguard";
 import { actionToast, confirmDialog } from "../store/uiStore";
+import { menuOnScreen, screenTail } from "../terminal/screen";
 import { notify } from "./notify";
 
 const AGENTS: AgentKind[] = ["claude", "codex", "generic"];
@@ -23,6 +24,8 @@ const KEEP = 5;
 const OVERLAP_WINDOW_MS = 2 * 3600_000;
 /** A turn that never shows work within this long (a prompt answered instantly, a menu) is dropped. */
 const NO_WORK_MS = 90_000;
+/** After a line is submitted, the agent may take this long to start: undo waits it out (undoBlocker). */
+const STARTING_MS = 15_000;
 
 export interface Turn {
   id: string;
@@ -124,10 +127,12 @@ async function timedSnapshot(cwd: string): Promise<TurnSnapshot> {
   }
 }
 
-/** A pane that is waiting at its prompt: typing a line there starts a new request, never answers a question (pure over state). */
+/** A pane that is waiting at its prompt: typing a line there starts a new request, never answers a question.
+ *  Hooks only report Claude's questions while the cost meter is on, and nothing reports the startup screens
+ *  (folder trust, login, updates), so the screen itself is checked for a selection menu too. */
 export function readyForInput(id: SessionId): boolean {
   const a = useAttention.getState().sessions[id];
-  return isLive(useApp.getState().runtime[id]) && (a?.state === "idle" || a?.state === "done") && !hookWaitReason(a);
+  return isLive(useApp.getState().runtime[id]) && (a?.state === "idle" || a?.state === "done") && !hookWaitReason(a) && !menuOnScreen(screenTail(id));
 }
 
 function onInput(id: SessionId, data: string) {
@@ -210,7 +215,13 @@ export const closeTurnView = () => useTurns.setState({ viewing: null });
 export function undoBlocker(turn: Turn): string | null {
   const root = norm(turn.to.root);
   const attn = useAttention.getState().sessions;
-  const busy = useApp.getState().persisted.sessions.filter((m) => !m.remote && m.cwd && attn[m.id]?.state === "working" && (norm(m.cwd) + "/").startsWith(root + "/"));
+  // A turn still being recorded counts as working: it has just been submitted (the agent has not started yet),
+  // or the agent stopped but the closing snapshot is not taken. Files changed now would be credited to it.
+  const recording = (id: SessionId) => {
+    const o = open.get(id);
+    return !!o && (o.sawWorking || Date.now() - o.at < STARTING_MS);
+  };
+  const busy = useApp.getState().persisted.sessions.filter((m) => !m.remote && m.cwd && (attn[m.id]?.state === "working" || recording(m.id)) && (norm(m.cwd) + "/").startsWith(root + "/"));
   return busy.length ? t("turns.busy", { names: busy.map((m) => m.name).join(", ") }) : null;
 }
 
@@ -245,23 +256,31 @@ export async function undoTurn(turn: Turn): Promise<void> {
     notify(res.failed.length ? "warn" : "info", report(res), 8000);
     // The agent still believes its edits exist: tell it, only while it sits at its prompt (a line typed into a
     // permission or question prompt would answer it).
-    if (m && readyForInput(m.id)) {
-      await ipc.sessionWrite(m.id, t("turns.tellAgent", { restored: res.restored, removed: res.removed, skipped: res.skipped.length }));
-      await new Promise((r) => setTimeout(r, 80));
-      // Checked again right before Enter: a prompt that appeared meanwhile keeps the line unsent.
-      if (readyForInput(m.id)) await ipc.sessionWrite(m.id, "\r");
-    }
+    if (m) await tellAgent(m.id, t("turns.tellAgent", { restored: res.restored, removed: res.removed, skipped: res.skipped.length }));
   } catch (e) {
     notify("error", t("turns.undoError", { error: errorMessage(e) }));
   }
 }
 
+/** Type a note into the agent, only while it waits for a new request; checked again right before Enter, so a
+ *  question that appeared meanwhile keeps the line unsent. */
+async function tellAgent(id: SessionId, text: string): Promise<void> {
+  if (!readyForInput(id)) return;
+  await ipc.sessionWrite(id, text);
+  await new Promise((r) => setTimeout(r, 80));
+  if (readyForInput(id)) await ipc.sessionWrite(id, "\r");
+}
+
 export async function redoTurn(turn: Turn): Promise<void> {
   if (!turn.undone) return;
+  const blocker = undoBlocker(turn);
+  if (blocker) return notify("warn", blocker);
   try {
     const res = await ipc.turnUndo(turn.to.root, turn.undone.before, turn.undone.after);
     patch(turn, { undone: undefined });
     notify(res.failed.length ? "warn" : "info", report(res), 8000);
+    // The agent was told about the undo: tell it the changes are back, the same way.
+    await tellAgent(turn.paneId, t("turns.tellAgentRedo", { restored: res.restored, removed: res.removed, skipped: res.skipped.length }));
   } catch (e) {
     notify("error", t("turns.undoError", { error: errorMessage(e) }));
   }

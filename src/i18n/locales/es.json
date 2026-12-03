@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "Los commits hechos durante el turno se mantienen; solo cambian los archivos.",
   "turns.undo": "Deshacer turno",
   "turns.tellAgent": "Nota: deshice los cambios de archivos de tu último turno ({restored} restaurados, {removed} eliminados, {skipped} sin tocar porque cambiaron después). Vuelve a leer los archivos antes de continuar.",
+  "turns.tellAgentRedo": "Nota: rehice los cambios de archivos de tu último turno que había deshecho ({restored} restaurados, {removed} eliminados, {skipped} sin tocar porque cambiaron después). Vuelve a leer los archivos antes de continuar.",
   "turns.undoError": "No se pudo deshacer el turno: {error}",
   "turns.redo": "Rehacer turno",
   "turns.dialogTitle": "Último turno de {name}",

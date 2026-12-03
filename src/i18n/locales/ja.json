@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "ターン中のコミットは残ります。変わるのはファイルだけです。",
   "turns.undo": "ターンを取り消す",
   "turns.tellAgent": "メモ: あなたの直前のターンのファイル変更を取り消しました（復元 {restored} 件、削除 {removed} 件、その後の変更のため残したもの {skipped} 件）。続ける前にファイルを読み直してください。",
+  "turns.tellAgentRedo": "メモ: 取り消していた直前のターンのファイル変更をやり直しました（復元 {restored} 件、削除 {removed} 件、その後の変更のため残したもの {skipped} 件）。続ける前にファイルを読み直してください。",
   "turns.undoError": "ターンを取り消せませんでした: {error}",
   "turns.redo": "ターンをやり直す",
   "turns.dialogTitle": "{name} の直前のターン",

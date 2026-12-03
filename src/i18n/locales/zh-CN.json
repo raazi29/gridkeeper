@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "这一轮中的提交会保留，只有文件会改变。",
   "turns.undo": "撤销这一轮",
   "turns.tellAgent": "说明：我撤销了你上一轮的文件修改（恢复 {restored} 个，删除 {removed} 个，{skipped} 个因之后又被修改而保留）。继续之前请重新读取这些文件。",
+  "turns.tellAgentRedo": "说明：我重新应用了之前撤销的你上一轮的文件修改（恢复 {restored} 个，删除 {removed} 个，{skipped} 个因之后又被修改而保留）。继续之前请重新读取这些文件。",
   "turns.undoError": "无法撤销这一轮：{error}",
   "turns.redo": "重做这一轮",
   "turns.dialogTitle": "{name} 的上一轮",

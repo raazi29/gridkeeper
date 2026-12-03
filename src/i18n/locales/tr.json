@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "Tur sırasında yapılan commit'ler kalır; yalnızca dosyalar değişir.",
   "turns.undo": "Turu geri al",
   "turns.tellAgent": "Not: son turundaki dosya değişikliklerini geri aldım ({restored} geri yüklendi, {removed} kaldırıldı, {skipped} sonradan değiştiği için bırakıldı). Devam etmeden önce dosyaları yeniden oku.",
+  "turns.tellAgentRedo": "Not: geri aldığım son turundaki dosya değişikliklerini yeniden uyguladım ({restored} geri yüklendi, {removed} kaldırıldı, {skipped} sonradan değiştiği için bırakıldı). Devam etmeden önce dosyaları yeniden oku.",
   "turns.undoError": "Tur geri alınamadı: {error}",
   "turns.redo": "Turu yeniden uygula",
   "turns.dialogTitle": "{name} — son tur",

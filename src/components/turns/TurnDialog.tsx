@@ -1,6 +1,7 @@
 // The turn ledger's review (actions/turnLedger.ts): what one agent turn changed, the dependencies it added,
 // lines that look like keys and files another agent also changed, with Undo / Redo.
 
+import { useEffect, useState } from "react";
 import { useT } from "../../i18n";
 import { closeTurnView, findTurn, openTurn, redoTurn, undoBlocker, undoTurn, useTurns } from "../../actions/turnLedger";
 import { useApp } from "../../store/appStore";
@@ -16,6 +17,13 @@ export function TurnDialog({ turnId }: { turnId: string }) {
   const byPane = useTurns((s) => s.byPane);
   const turn = findTurn(turnId);
   const name = useApp((s) => s.persisted.sessions.find((m) => m.id === turn?.paneId)?.name ?? "");
+  // Undo / Redo wait while a turn in the folder is being recorded, which also ends with time: re-check each
+  // second, only while the dialog is open.
+  const [, recheck] = useState(0);
+  useEffect(() => {
+    const h = window.setInterval(() => recheck((n) => n + 1), 1000);
+    return () => window.clearInterval(h);
+  }, []);
   if (!turn) return null;
   const { review, overlaps } = turn;
   const blocker = undoBlocker(turn);
@@ -31,7 +39,9 @@ export function TurnDialog({ turnId }: { turnId: string }) {
         {t("turns.next")}
       </Button>
       {turn.undone ? (
-        <Button onClick={() => void redoTurn(turn)}>{t("turns.redo")}</Button>
+        <Button disabled={!!blocker} title={blocker ?? undefined} onClick={() => void redoTurn(turn)}>
+          {t("turns.redo")}
+        </Button>
       ) : (
         <Button variant="danger" disabled={!!blocker} title={blocker ?? undefined} onClick={() => void undoTurn(turn)}>
           {t("turns.undo")}

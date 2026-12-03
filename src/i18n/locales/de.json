@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "Commits aus dem Durchgang bleiben; nur die Dateien ändern sich.",
   "turns.undo": "Durchgang rückgängig",
   "turns.tellAgent": "Hinweis: Ich habe die Dateiänderungen deines letzten Durchgangs rückgängig gemacht ({restored} wiederhergestellt, {removed} entfernt, {skipped} unverändert, weil seitdem geändert). Lies die Dateien erneut, bevor du weitermachst.",
+  "turns.tellAgentRedo": "Hinweis: Ich habe die rückgängig gemachten Dateiänderungen deines letzten Durchgangs wiederhergestellt ({restored} wiederhergestellt, {removed} entfernt, {skipped} unverändert, weil seitdem geändert). Lies die Dateien erneut, bevor du weitermachst.",
   "turns.undoError": "Der Durchgang konnte nicht rückgängig gemacht werden: {error}",
   "turns.redo": "Durchgang wiederholen",
   "turns.dialogTitle": "Letzter Durchgang von {name}",

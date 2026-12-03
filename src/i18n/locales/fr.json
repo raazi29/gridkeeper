@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "Les commits faits pendant le tour restent ; seuls les fichiers changent.",
   "turns.undo": "Annuler le tour",
   "turns.tellAgent": "Note : j’ai annulé les modifications de fichiers de ton dernier tour ({restored} restaurés, {removed} supprimés, {skipped} laissés car modifiés depuis). Relis les fichiers avant de continuer.",
+  "turns.tellAgentRedo": "Note : j’ai rétabli les modifications de fichiers de ton dernier tour que j’avais annulées ({restored} restaurés, {removed} supprimés, {skipped} laissés car modifiés depuis). Relis les fichiers avant de continuer.",
   "turns.undoError": "Impossible d’annuler le tour : {error}",
   "turns.redo": "Rétablir le tour",
   "turns.dialogTitle": "Dernier tour de {name}",

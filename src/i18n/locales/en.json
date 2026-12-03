@@ -3193,6 +3193,7 @@
   "turns.undoCommits": "Commits made during the turn stay; only the files change.",
   "turns.undo": "Undo turn",
   "turns.tellAgent": "Note: I undid the file changes of your last turn ({restored} restored, {removed} removed, {skipped} left because they changed since). Re-read the files before you continue.",
+  "turns.tellAgentRedo": "Note: I redid the file changes of your last turn that I had undone ({restored} restored, {removed} removed, {skipped} left because they changed since). Re-read the files before you continue.",
   "turns.undoError": "Could not undo the turn: {error}",
   "turns.redo": "Redo turn",
   "turns.dialogTitle": "Last turn of {name}",
