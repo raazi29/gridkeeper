@@ -5,7 +5,8 @@
 //! tree and its job objects. The pane then shows that session with `claude attach <id>`; closing
 //! Gridkeeper only ends the attach client, and the next launch attaches again.
 //!
-//! - start: `claude --bg [--resume <conversation>] [user args]` in the pane's folder, with the pane's
+//! - start: `claude --bg [--resume <conversation>] [--settings <bgIsolation none>] [user args]` in the pane's
+//!   folder (the agent edits that folder, not a worktree of its own), with the pane's
 //!   account (`CLAUDE_CONFIG_DIR`). It prints `backgrounded · <short id>`; `claude agents --json --all`
 //!   then gives the full conversation id, which the pane keeps for resume.
 //! - list: `claude agents --json --all` (one account per call). Listing does not start the service.
@@ -171,6 +172,17 @@ fn list(c: &Claude) -> AppResult<Vec<BgSession>> {
     Ok(parse_list(&run(cmd, QUICK_TIMEOUT, "agents")?))
 }
 
+/// Claude Code moves a background session in a git repo into its own worktree (`.claude/worktrees/<name>`)
+/// before its first edit. A pane's agent works in the pane's folder, like its foreground agents: there the turn
+/// ledger records its edits and its conversation stays under that folder. `worktree.bgIsolation: "none"` turns the
+/// move off for this session only; a pane whose own arguments pass `--settings` keeps those instead.
+fn isolation_off(args: &[String]) -> Vec<String> {
+    if args.iter().any(|a| a == "--settings" || a.starts_with("--settings=")) {
+        return Vec::new();
+    }
+    vec!["--settings".into(), r#"{"worktree":{"bgIsolation":"none"}}"#.into()]
+}
+
 fn start(c: &Claude, cwd: &str, resume: Option<&str>, args: &[String]) -> AppResult<BgStarted> {
     let mut cmd = c.cmd(Some(cwd))?;
     cmd.arg("--bg");
@@ -180,6 +192,7 @@ fn start(c: &Claude, cwd: &str, resume: Option<&str>, args: &[String]) -> AppRes
             cmd.arg("--resume").arg(id);
         }
     }
+    cmd.args(isolation_off(args));
     cmd.args(args);
     // Which stream carries "backgrounded · <id>" is Claude Code's business: read both.
     let (out, err) = run_both(cmd, START_TIMEOUT, "--bg")?;
@@ -246,6 +259,14 @@ mod tests {
         assert_eq!(parse_started("backgrounded: abcdef12\n").as_deref(), Some("abcdef12"));
         assert_eq!(parse_started("nothing here"), None);
         assert_eq!(parse_started("backgrounded · ../x"), None);
+    }
+
+    #[test]
+    fn edits_stay_in_the_panes_folder() {
+        assert_eq!(isolation_off(&[]), vec!["--settings".to_string(), r#"{"worktree":{"bgIsolation":"none"}}"#.to_string()]);
+        assert_eq!(isolation_off(&["--model".into(), "opus".into()]).len(), 2);
+        assert!(isolation_off(&["--settings".into(), "my.json".into()]).is_empty());
+        assert!(isolation_off(&["--settings=my.json".into()]).is_empty());
     }
 
     /// Manual: needs Claude Code installed and signed in, and a folder it trusts in `GK_BG_DIR`.
