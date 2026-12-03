@@ -754,6 +754,9 @@ mod imp {
             core.add_NavigationStarting(
                 &NavigationStartingEventHandler::create(Box::new(move |sender, _| {
                     set_loading(&l, true);
+                    // Errors describe the page on screen: a reload or a new page starts a fresh list, so an
+                    // error that is already fixed is never sent again.
+                    crate::page_errors::forget(&p);
                     if let Some(core) = sender {
                         emit_state(&a, &l, &p, &core);
                     }

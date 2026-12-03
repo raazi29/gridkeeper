@@ -5,7 +5,8 @@
 //! last few messages per pane here. The frontend takes them on demand and types them into the agent.
 //!
 //! Light by design: event-driven (nothing polls), at most 20 messages of at most 1,500 characters per pane,
-//! repeats folded into one line with a count, the store dropped when the pane closes.
+//! repeats folded into one line with a count, the store dropped when the pane closes. A navigation (a reload
+//! included) empties the pane's list: the errors always belong to the page on screen.
 
 use std::collections::{HashMap, VecDeque};
 
