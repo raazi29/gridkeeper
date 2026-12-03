@@ -63,7 +63,7 @@ export function TestCommandDialog({ req }: { req: CommandDialogState }) {
   const save = () => {
     if (wsProblem || laneProblem) return;
     saveTestCommands(ws.id, wsCmd, group ? group.id : null, laneCmd);
-    useApp.getState().updateSettings({ testRuns: { maxConcurrent, timeoutMin } });
+    useApp.getState().updateSettings({ testRuns: { ...limits, maxConcurrent, timeoutMin } });
     const then = req.then;
     closeTestCommandDialog();
     if (then && effective) then();

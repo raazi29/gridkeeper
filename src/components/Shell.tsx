@@ -2,6 +2,7 @@
 // Every group of every workspace visited this run keeps its <GroupGrid> mounted (display:none when
 // inactive) so terminals keep their state across workspace / group switches.
 
+import { TurnHost } from "./turns/TurnDialog";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { installFocusTracking } from "../actions/commands";
@@ -36,6 +37,9 @@ import { TestRunHost } from "./testrun/TestRunHost";
 import { MergeHost } from "./merge/MergeDialog";
 import { installPortsWatch } from "../store/ports";
 import { installMeterWatch } from "../store/meter";
+import { installContextSaver } from "../actions/contextSaver";
+import { installNarrowPaneHint } from "../actions/narrowPanes";
+import { installRunawayNotices } from "../actions/runaway";
 import { useT } from "../i18n";
 import { SpendGuardLayer } from "./spend/SpendGuardLayer";
 import { AgentBrowserLayer } from "./agentBrowser/AgentBrowserLayer";
@@ -55,6 +59,9 @@ export function Shell() {
     const offResume = installResumeWatch();
     const offPorts = installPortsWatch();
     const offMeter = installMeterWatch();
+    const offContextSaver = installContextSaver();
+    const offNarrow = installNarrowPaneHint();
+    const offRunaway = installRunawayNotices();
     const onNewSession = (e: Event) => {
       const detail = (e as CustomEvent<{ groupId?: string } | undefined>).detail;
       const groupId = detail?.groupId ?? selectActiveGroup(useApp.getState())?.id;
@@ -68,6 +75,9 @@ export function Shell() {
       offResume();
       offPorts();
       offMeter();
+      offContextSaver();
+      offNarrow();
+      offRunaway();
       window.removeEventListener("gridkeeper:new-session", onNewSession);
     };
   }, []);
@@ -96,6 +106,7 @@ export function Shell() {
       <CommandPalette />
       <DialogHost />
       <TestRunHost />
+      <TurnHost />
       <MergeHost />
       <ConfirmDialog />
       <Toasts />

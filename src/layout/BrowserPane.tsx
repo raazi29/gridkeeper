@@ -173,13 +173,13 @@ const BrowserCards = memo(function BrowserCards({ sessionId, visible }: { sessio
           <div className="browser-card-title">{t("browser.card.refusedTitle", { host: hostName(url) })}</div>
           {n?.probe?.reason && <div className="browser-card-detail mono">{n.probe.reason}</div>}
           <div className="pane-overlay-actions">
-            <button type="button" className="lay-btn lay-btn--primary" onClick={() => void popOut(sessionId)}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void popOut(sessionId)}>
               {t("browser.card.openInAppWindow")}
             </button>
-            <button type="button" className="lay-btn lay-btn--ghost" onClick={() => openExternal(url)}>
+            <button type="button" className="btn btn-default btn-sm" onClick={() => openExternal(url)}>
               {t("browser.card.openInBrowser")}
             </button>
-            <button type="button" className="lay-btn lay-btn--ghost" onClick={() => forceFrame(sessionId)} title={t("browser.card.tryAnywayTitle")}>
+            <button type="button" className="btn btn-default btn-sm" onClick={() => forceFrame(sessionId)} title={t("browser.card.tryAnywayTitle")}>
               {t("browser.card.tryAnyway")}
             </button>
           </div>
@@ -192,10 +192,10 @@ const BrowserCards = memo(function BrowserCards({ sessionId, visible }: { sessio
           <div className="browser-card-detail">{n?.probe?.error ?? t("browser.card.noResponse")}</div>
           {n?.probing && <div className="browser-card-detail">{t("browser.card.checking")}</div>}
           <div className="pane-overlay-actions">
-            <button type="button" className="lay-btn lay-btn--primary" onClick={() => url && void runProbe(sessionId, url)}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => url && void runProbe(sessionId, url)}>
               {t("common.retry")}
             </button>
-            <button type="button" className="lay-btn lay-btn--ghost" onClick={() => forceFrame(sessionId)}>
+            <button type="button" className="btn btn-default btn-sm" onClick={() => forceFrame(sessionId)}>
               {t("browser.card.showAnyway")}
             </button>
           </div>
@@ -208,7 +208,7 @@ const BrowserCards = memo(function BrowserCards({ sessionId, visible }: { sessio
           <div className="browser-card-title">{t("browser.card.fileTitle")}</div>
           <div className="browser-card-detail mono">{url}</div>
           <div className="pane-overlay-actions">
-            <button type="button" className="lay-btn lay-btn--primary" onClick={() => void popOut(sessionId)}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => void popOut(sessionId)}>
               {t("browser.card.openWindow")}
             </button>
           </div>
@@ -268,7 +268,7 @@ function StartPage({ sessionId, visible }: { sessionId: SessionId; visible: bool
             }}
             onKeyDown={(e) => e.stopPropagation()}
           />
-          <button type="submit" className="lay-btn lay-btn--primary">
+          <button type="submit" className="btn btn-primary btn-sm">
             {t("common.open")}
           </button>
         </form>

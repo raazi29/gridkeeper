@@ -1,0 +1,80 @@
+/* Settings › Remote machines (components/settings/RemoteHosts.tsx). */
+
+.remote-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 6px);
+  background: var(--surface-1, transparent);
+}
+
+.remote-row-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.remote-row-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+}
+
+.remote-row-title .mono {
+  overflow-wrap: anywhere;
+}
+
+.remote-row-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.remote-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+
+.remote-check .field-msg {
+  flex-basis: 100%;
+}
+
+.remote-editor {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 6px);
+}
+
+.remote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0 12px;
+}
+
+.remote-guide ol {
+  margin: 6px 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.remote-script {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--surface-2, rgba(127, 127, 127, 0.12));
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

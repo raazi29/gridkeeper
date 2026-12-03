@@ -270,6 +270,40 @@ pub fn decide(input: &LaunchInput<'_>) -> LaunchDecision {
     }
 }
 
+/// Cost meter off, gate on: a settings file with only the gate's hook (unless the pane passes its own
+/// `--settings`, or Claude's `disableAllHooks` / managed settings turn hooks off).
+fn prepare_gate_only(spec: &SessionSpec, hub: &super::MeterHub, via_cmd: bool) -> Option<PathBuf> {
+    if user_passes_settings(&spec.args) || !super::valid_session_id(&spec.id) {
+        return None;
+    }
+    if matches!(managed_block(hub.managed_settings()), Some(ManagedBlock::All(_))) {
+        return None;
+    }
+    let exe = hub.exe()?;
+    let env = |k: &str| {
+        spec.env
+            .iter()
+            .rev()
+            .find(|e| e.key.eq_ignore_ascii_case(k))
+            .map(|e| e.value.clone())
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| shell::process_env(k))
+    };
+    let sh = shell::detect(&env);
+    let hooks = super::gate::hooks_json(exe, &sh).ok()?;
+    let path = hub.dir().join(super::settings_name(&spec.id));
+    let arg = path.to_string_lossy().into_owned();
+    if via_cmd && crate::adapters::discovery::validate_cmd_args(std::slice::from_ref(&arg)).is_err() {
+        return None;
+    }
+    let json = settings_json(None, Some(hooks));
+    if let Err(e) = std::fs::create_dir_all(hub.dir()).and_then(|()| super::write_atomic(&path, json.as_bytes())) {
+        tracing::warn!(error = %e, "could not write the gate settings file");
+        return None;
+    }
+    Some(path)
+}
+
 /// Called by the Claude adapter while it builds the launch plan. Returns the settings file to pass
 /// with `--settings`, or `None` (meter off, not available, or the pane passes its own `--settings`).
 /// Every outcome is reported to the UI through the hub.
@@ -277,7 +311,8 @@ pub fn prepare_claude(spec: &SessionSpec, settings: &Settings, config_root: Opti
     let hub = super::hub()?;
     if !settings.cost_meter {
         hub.hooks_off(&spec.id);
-        return None;
+        // The heavy-command gate doesn't need the meter: then the file carries only its hook.
+        return if settings.heavy_gate { prepare_gate_only(spec, hub, via_cmd) } else { None };
     }
     let unavailable = |note: &str| {
         hub.hooks_off(&spec.id);
@@ -309,7 +344,20 @@ pub fn prepare_claude(spec: &SessionSpec, settings: &Settings, config_root: Opti
         managed: hub.managed_settings(),
         hooks: settings.claude_hooks,
     };
-    match decide(&input) {
+    let decision = match decide(&input) {
+        // The gate's hook goes into the same file (Claude Code takes one --settings).
+        LaunchDecision::Inject { settings_path, settings_json, chained, note, status, hooks } if settings.heavy_gate => {
+            let merged = super::gate::hooks_json(exe, &sh).ok().and_then(|gate| {
+                let mut root: Value = serde_json::from_str(&settings_json).ok()?;
+                let current = root.get("hooks").cloned();
+                root["hooks"] = super::gate::merge_hooks(current, Some(gate))?;
+                Some(root.to_string())
+            });
+            LaunchDecision::Inject { settings_path, settings_json: merged.unwrap_or(settings_json), chained, note, status, hooks }
+        }
+        other => other,
+    };
+    match decision {
         LaunchDecision::Inject { settings_path, settings_json, chained, note, status, hooks } => {
             let arg = settings_path.to_string_lossy().into_owned();
             if via_cmd && crate::adapters::discovery::validate_cmd_args(std::slice::from_ref(&arg)).is_err() {

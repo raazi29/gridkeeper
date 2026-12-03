@@ -425,6 +425,9 @@
   flex: 1 1 120px;
   font-size: var(--mc-fs-micro);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* "set a mission" form */

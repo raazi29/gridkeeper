@@ -106,6 +106,16 @@ impl AgentAdapter for ClaudeAdapter {
         // ConPTY hosts mis-coalesce positioned writes of the fullscreen renderer.
         plan.set_env("CLAUDE_CODE_ALT_SCREEN_FULL_REPAINT", "1");
 
+        // --- background session (see crate::claude_bg) ------------------------
+        // The agent runs under Claude Code's own background service; this pane only shows it.
+        if let ResumeMode::Attach { id } = &spec.resume {
+            if !crate::claude_bg::valid_id(id) {
+                return Err(AppError::Invalid("Invalid background session id".into()));
+            }
+            plan.arg("attach").arg(id.clone());
+            return Ok(());
+        }
+
         // --- resume --------------------------------------------------------
         match &spec.resume {
             ResumeMode::None => {
@@ -121,6 +131,7 @@ impl AgentAdapter for ClaudeAdapter {
                 // Interactive picker of this profile's conversations.
                 plan.arg("--resume");
             }
+            ResumeMode::Attach { .. } => unreachable!("handled above"),
             ResumeMode::Session { id } => {
                 validate_session_id(id)?;
                 let exists = config_root.as_deref().map(|r| transcript_exists(r, id)).unwrap_or(false);

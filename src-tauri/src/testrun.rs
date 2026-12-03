@@ -641,6 +641,8 @@ struct Run {
     wake: Condvar,
     wake_lock: Mutex<()>,
     container: Mutex<Option<Arc<ProcessContainer>>>,
+    /// Run on this machine over SSH instead (see `crate::remote_tests`).
+    remote: Option<RemoteHost>,
 }
 
 impl Run {
@@ -708,6 +710,10 @@ fn git_facts(cwd: &Path) -> GitFacts {
     GitFacts { root: Some(root.to_string_lossy().into_owned()), head, uncommitted }
 }
 
+fn facts_root(run: &Run) -> Option<PathBuf> {
+    run.info.lock().repo_root.as_deref().map(PathBuf::from)
+}
+
 /// Releases the runner slot when the run thread ends, however it ends (a panic marks the run failed).
 struct SlotGuard {
     mgr: Arc<Manager>,
@@ -760,6 +766,11 @@ impl Manager {
     /// Queue a run (or start it when a slot is free). A folder that already has a queued or running
     /// run gets that run back instead of a second one.
     pub fn start(self: &Arc<Self>, spec: TestRunSpec, settings: &TestRunSettings) -> AppResult<TestRunInfo> {
+        self.start_on(spec, settings, None)
+    }
+
+    /// Like `start`; with `remote`, the command runs on that machine (see `crate::remote_tests`).
+    pub fn start_on(self: &Arc<Self>, spec: TestRunSpec, settings: &TestRunSettings, remote: Option<RemoteHost>) -> AppResult<TestRunInfo> {
         let dir = checked_dir(&spec.cwd)?;
         if !dir.is_dir() {
             return Err(AppError::Invalid(format!("Folder not found: {}", dir.display())));
@@ -788,6 +799,7 @@ impl Manager {
                 status: TestRunStatus::Queued,
                 queued_ms: now_ms(),
                 timeout_sec: timeout,
+                remote_host: remote.as_ref().map(|h| if h.name.trim().is_empty() { h.host.clone() } else { h.name.clone() }),
                 ..Default::default()
             };
             let run = Arc::new(Run {
@@ -798,6 +810,7 @@ impl Manager {
                 wake: Condvar::new(),
                 wake_lock: Mutex::new(()),
                 container: Mutex::new(None),
+                remote,
             });
             inner.runs.push(Arc::clone(&run));
             trim_finished(&mut inner.runs);
@@ -924,7 +937,33 @@ impl Manager {
             return;
         }
 
-        let mut cmd = shell_command(&command);
+        let mut cmd = match &run.remote {
+            None => shell_command(&command),
+            Some(host) => {
+                let prepared = facts_root(run).ok_or_else(|| AppError::Invalid("Remote test runs need a git repository".into())).and_then(|root| {
+                    let head = run.info.lock().head_sha.clone();
+                    crate::remote_tests::local(&root, &cwd, head.as_deref())
+                });
+                let built = prepared.and_then(|l| {
+                    let uncommitted = run.info.lock().uncommitted.unwrap_or(0);
+                    let short = &l.sha[..l.sha.len().min(10)];
+                    let note = if uncommitted > 0 {
+                        format!("gridkeeper: running on {} at commit {short}; {uncommitted} uncommitted change(s) here are not included\r\n", host.host)
+                    } else {
+                        format!("gridkeeper: running on {} at commit {short}\r\n", host.host)
+                    };
+                    run.log.lock().push(note.as_bytes());
+                    crate::remote_tests::command(host, &l, &command, timeout.as_secs() as u32)
+                });
+                match built {
+                    Ok(c) => c,
+                    Err(e) => {
+                        self.finish(run, TestRunStatus::Error, None, Some(e.to_string()), started);
+                        return;
+                    }
+                }
+            }
+        };
         cmd.current_dir(&cwd);
         let names = std::env::vars_os().filter_map(|(k, _)| k.into_string().ok());
         for k in crate::adapters::inherited_agent_session_vars(names) {
@@ -982,6 +1021,11 @@ impl Manager {
             let _ = rx.recv_timeout(until.saturating_duration_since(Instant::now()));
         }
         drop(c);
+        // On a server: ssh failures and setup steps have their own exit codes; they are not test results.
+        let (status, error) = match (run.remote.is_some(), code.and_then(crate::remote_tests::special_exit)) {
+            (true, Some((s, msg))) if error.is_none() => (s, Some(msg.to_string())),
+            _ => (status, error),
+        };
         self.finish(run, status, code, error, started);
     }
 
@@ -1188,9 +1232,9 @@ mod tests {
         let mut c = Some(" ".to_string());
         sanitize_command(&mut c);
         assert_eq!(c, None);
-        let mut s = TestRunSettings { max_concurrent: 0, timeout_min: 9999 };
+        let mut s = TestRunSettings { max_concurrent: 0, timeout_min: 9999, remote_host_id: None };
         sanitize_settings(&mut s);
-        assert_eq!(s, TestRunSettings { max_concurrent: 1, timeout_min: 240 });
+        assert_eq!(s, TestRunSettings { max_concurrent: 1, timeout_min: 240, remote_host_id: None });
     }
 
     // ---- ring -----------------------------------------------------------------------------------
@@ -1296,7 +1340,7 @@ mod tests {
     // ---- runner lifecycle (real shells) ---------------------------------------------------------
 
     fn settings(max: u32) -> TestRunSettings {
-        TestRunSettings { max_concurrent: max, timeout_min: 1 }
+        TestRunSettings { max_concurrent: max, timeout_min: 1, remote_host_id: None }
     }
 
     fn spec(dir: &Path, command: &str) -> TestRunSpec {

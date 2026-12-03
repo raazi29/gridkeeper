@@ -6,6 +6,7 @@
 // width and open state are remembered on this device.
 
 import { memo, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { IconClose } from "../icons";
 import { useShallow } from "zustand/react/shallow";
 import { getCommand, focusSession, runCommand } from "../../actions/commands";
 import { useT } from "../../i18n";
@@ -121,7 +122,7 @@ export const AgentPanel = memo(function AgentPanel(p: AgentPanelProps) {
       />
       {p.id ? <AgentBody key={p.id} {...p} id={p.id} /> : <div className="mc-panel-none">{T.panel.none}</div>}
       <button type="button" className="mc-panel-x" title={T.panel.close} aria-label={T.panel.close} onClick={() => p.onOpen(false)}>
-        ✕
+        <IconClose size={12} />
       </button>
     </aside>
   );

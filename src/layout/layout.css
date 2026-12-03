@@ -233,6 +233,8 @@
   user-select: none;
   cursor: default;
   min-width: 0;
+  /* Narrow panes drop the extras (see the @container rules after .pane-icon-btn--close). */
+  container-type: inline-size;
 }
 .pane[data-focused] .pane-header {
   color: var(--text-0);
@@ -312,17 +314,25 @@
   color: var(--text-1);
 }
 
-/* The name keeps its room: the cwd gives way first, then the chips (a name squeezed to "bui…" next to a
-   full path is the wrong way round). */
+/* The name keeps its room: the cwd gives way first, then the chips (never below a readable stub; narrow
+   headers drop them, see the @container rules below). A long name loses its middle, not its number ("Claude C… 8"). */
 .pane-name {
-  flex: 0 0 auto;
-  max-width: 45%;
-  min-width: 24px;
+  flex: 0 0.01 auto; /* shrinks last: chips and the cwd give way first */
+  display: inline-flex;
+  min-width: 32px;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 550;
   letter-spacing: -0.003em;
+}
+.pane-name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pane-name-tail {
+  flex: none;
+  white-space: pre;
 }
 
 .pane-rename {
@@ -343,6 +353,7 @@
 
 .pane-chip {
   flex: 0 1 auto;
+  min-width: 28px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -431,6 +442,33 @@
 .pane-icon-btn--close:hover {
   color: var(--err-fg);
   background: var(--err-soft);
+}
+
+/* Narrow panes: the name and status first. Everything dropped here is also in the ⋯ menu (new session,
+   maximize, restart, stop) or in a tooltip / the status bar (cwd, account, branch). */
+@container (max-width: 680px) {
+  .pane-cwd,
+  .pane-chip--account,
+  .pane-chip--branch {
+    display: none;
+  }
+}
+@container (max-width: 540px) {
+  .pane-actions .pane-icon-btn:not(.pane-icon-btn--more, .pane-icon-btn--close) {
+    display: none;
+  }
+}
+@container (max-width: 400px) {
+  .pane-chip--port,
+  .pane-header .hook-chip {
+    display: none;
+  }
+}
+@container (max-width: 280px) {
+  .pane-header .role-tag,
+  .pane-header .meter-chip {
+    display: none;
+  }
 }
 
 /* ---- menu -------------------------------------------------------------------------------- */
@@ -627,110 +665,6 @@
   background: var(--accent-soft);
 }
 
-/* ---- buttons (layout-local) -------------------------------------------------------------- */
-
-.lay-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: var(--control-h-sm);
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-m);
-  background: var(--bg-2);
-  box-shadow: var(--bevel);
-  color: var(--text-0);
-  font-family: var(--font-ui);
-  font-size: var(--fs-s);
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease),
-    border-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-.lay-btn:hover {
-  background: var(--bg-3);
-}
-.lay-btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-.lay-btn--primary:hover {
-  background: var(--accent-3);
-  border-color: var(--accent-3);
-}
-.lay-btn--ghost {
-  background: transparent;
-  border-color: var(--border);
-  box-shadow: none;
-  color: var(--text-1);
-}
-.lay-btn--ghost:hover {
-  background: var(--bg-3);
-  color: var(--text-0);
-}
-.lay-btn--danger {
-  background: var(--err-soft);
-  border-color: var(--err-line);
-  box-shadow: none;
-  color: var(--err-fg);
-}
-.lay-btn--danger:hover {
-  background: color-mix(in srgb, var(--err) 20%, transparent);
-}
-
-/* ---- confirm dialog ---------------------------------------------------------------------- */
-
-.confirm-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--backdrop);
-  animation: pane-fade-in var(--dur) var(--ease) both;
-}
-.confirm-dialog {
-  position: relative;
-  width: min(400px, calc(100vw - 32px));
-  padding: 16px;
-  background: var(--bg-1);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-l);
-  box-shadow: var(--elev-3);
-  color: var(--text-0);
-  font-family: var(--font-ui);
-  overflow: hidden;
-}
-.confirm-dialog::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  inset-inline-start: 16px;
-  width: 28px;
-  height: 2px;
-  background: var(--accent);
-}
-.confirm-title {
-  font-size: var(--fs-m);
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-.confirm-message {
-  color: var(--text-1);
-  font-size: var(--fs-s);
-  line-height: 1.55;
-  margin-bottom: 16px;
-}
-.confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
 /* Close sits apart from the other actions, slightly larger, red on hover. */
 .pane-icon-btn--close {
   margin-inline-start: 4px;
@@ -744,4 +678,36 @@
 .pane-icon-btn--close:focus-visible {
   color: var(--err-fg);
   background: var(--err-soft);
+}
+
+/* Remote session (src-tauri/src/remote.rs): which server the agent runs on. Never hidden by the header queries. */
+.pane-chip--remote {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Usage-limit resume scheduled (actions/autoContinue.ts): click cancels. */
+.pane-chip--resume {
+  cursor: pointer;
+  color: var(--warn, var(--accent));
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 45%, transparent);
+  background: transparent;
+  font: inherit;
+}
+.pane-chip--resume:hover {
+  text-decoration: line-through;
+}
+
+/* Turn ledger (actions/turnLedger.ts): files the last agent turn changed; warn tint on a finding. Click reviews. */
+.pane-chip--turn {
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+}
+.pane-chip--turn:hover {
+  color: var(--accent);
+}
+.pane-chip--turn.is-warn {
+  color: var(--warn, var(--accent));
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 45%, transparent);
 }

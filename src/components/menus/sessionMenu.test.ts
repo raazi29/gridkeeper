@@ -48,6 +48,8 @@ describe("buildSessionMenu — terminal", () => {
       "New session",
       "Split",
       "Maximize",
+      "Terminal check…",
+      "Context",
       "Restart (resume)",
       "Restart fresh",
       "Stop",
@@ -64,6 +66,7 @@ describe("buildSessionMenu — terminal", () => {
     expect(labels(find(items, "Split")!.children!)).toEqual(["New session in columns", "New session in rows"]);
     expect(find(items, "Close…")?.danger).toBe(true);
     expect(find(items, "Force stop…")?.danger).toBe(true);
+    expect(labels(find(items, "Context")!.children!)).toEqual(["Hand off & start fresh…", "Compact now"]);
   });
 
   it("Copy is disabled without a selection", () => {
@@ -99,6 +102,13 @@ describe("buildSessionMenu — states and surfaces", () => {
     expect(find(items, "Close")?.danger).toBe(true); // no "…": nothing running to stop
   });
 
+  it("a remote session can disconnect and leave the agent running on the server", () => {
+    const remote = labels(buildSessionMenu("s1", { surface: "header" }, state({ remote: true })));
+    expect(remote.indexOf("Disconnect (keep running on the server)")).toBe(remote.indexOf("Stop") + 1);
+    expect(labels(buildSessionMenu("s1", { surface: "header" }, state()))).not.toContain("Disconnect (keep running on the server)");
+    expect(labels(buildSessionMenu("s1", { surface: "header" }, state({ remote: true, live: false })))).not.toContain("Disconnect (keep running on the server)");
+  });
+
   it("a shell has a single Restart (no resume / fresh distinction)", () => {
     const items = buildSessionMenu("s1", { surface: "header" }, state({ agent: "powershell" }));
     expect(labels(items)).toContain("Restart");
@@ -113,7 +123,7 @@ describe("buildSessionMenu — states and surfaces", () => {
     expect(find(items, "Stop")?.hint).toBe("S");
     expect(find(items, "Message…")?.hint).toBe("M");
     expect(find(items, "Close…")?.hint).toBe("Del");
-    for (const l of ["Copy", "Paste", "Zoom", "Split", "New session", "Hide view", "Maximize"]) expect(labels(items)).not.toContain(l);
+    for (const l of ["Copy", "Paste", "Zoom", "Split", "New session", "Hide view", "Maximize", "Terminal check…"]) expect(labels(items)).not.toContain(l);
     expect(labels(items)).toContain("Copy output");
     expect(labels(items).indexOf("Hand off…")).toBe(labels(items).indexOf("Message…") + 1);
   });
@@ -140,7 +150,7 @@ describe("buildSessionMenu — states and surfaces", () => {
 
   it("browser panes get no process / input actions", () => {
     const items = buildSessionMenu("w", { surface: "fleet" }, state({ isBrowser: true, live: false }));
-    expect(labels(items)).toEqual(["Jump to pane", "Rename…", "Close"]);
+    expect(labels(items)).toEqual(["Jump to pane", "Send page errors to the agent", "Rename…", "Close"]);
   });
 
   it("listening ports become an 'Open in browser pane' submenu", () => {

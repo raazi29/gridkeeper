@@ -46,6 +46,8 @@ import { isWindows } from "../lib/platform";
 import { splitForWrite } from "./writeChunks";
 import { emitTerminalMenu, rightClickDecision } from "./menuBridge";
 import { clampZoom, zoomStep } from "./zoom";
+import { setScreenReader } from "./screen";
+import { noteTerminalCols } from "../actions/narrowPanes";
 
 export interface RendererStatus {
   /** Number of terminals currently using the WebGL renderer. */
@@ -389,6 +391,84 @@ function applyFontSettings(e: Entry, s: Settings) {
   if (o.fontSize !== fontSize) o.fontSize = fontSize;
   if (o.lineHeight !== s.lineHeight) o.lineHeight = s.lineHeight;
   e.settingsDirty = false;
+  ensureFontWatch();
+}
+
+// ---- font metrics ---------------------------------------------------------------------------
+// xterm measures the cell size when the font option changes, not when a web font finishes loading. App
+// start waits for the bundled face (fonts.ts preloadFont) but gives up after 1.5 s, e.g. on a busy machine;
+// a terminal measured with the fallback face then draws the real face in cells of the wrong width.
+
+/** First family of a CSS font stack, unquoted. */
+function firstFamily(stack: string): string {
+  return stack.split(",")[0]?.trim().replace(/^["']|["']$/g, "") ?? "";
+}
+
+/** Is the first face of `stack` usable now? System fonts (not registered as FontFace) count as ready. */
+function fontReady(stack: string, size: number): boolean {
+  const first = firstFamily(stack);
+  if (!first || typeof document === "undefined" || !document.fonts) return true;
+  try {
+    return document.fonts.check(`${size}px "${first}"`);
+  } catch {
+    return true;
+  }
+}
+
+/** Measure again with the current font (same options, forced change event), redraw and refit. */
+function remeasure(e: Entry) {
+  if (e.disposed || !e.opened) return;
+  const o = e.term.options;
+  const f = o.fontFamily ?? "";
+  o.fontFamily = `${f} `; // a different string makes xterm measure; the next line restores it
+  o.fontFamily = f;
+  try {
+    e.term.clearTextureAtlas();
+  } catch {
+    /* DOM renderer: nothing cached */
+  }
+  scheduleFit(e);
+}
+
+let fontWatchInstalled = false;
+/** Fallback vs bundled face differ by ~0.18 px at 13 px; a healthy terminal matches exactly (checked in Edge). */
+export const CELL_DRIFT_PX = 0.05;
+
+/** xterm's cell differs from the face as drawn now (measured with a fallback before the font loaded). */
+function cellDrifted(e: Entry): boolean {
+  const cell = measuredCellWidth(e);
+  const font = fontCellWidth(e.term.options.fontFamily ?? "", e.term.options.fontSize ?? 13);
+  return cell != null && font != null && Math.abs(cell - font) > CELL_DRIFT_PX;
+}
+
+/** One listener: when fonts finish loading, re-measure terminals whose cell no longer matches the font. */
+function ensureFontWatch() {
+  if (fontWatchInstalled || typeof document === "undefined" || !document.fonts) return;
+  fontWatchInstalled = true;
+  document.fonts.addEventListener("loadingdone", () => {
+    for (const e of entries.values()) if (e.opened && cellDrifted(e)) remeasure(e);
+  });
+}
+
+/** Cell width xterm measured (unrounded, css px), from its internals; null if unavailable. */
+function measuredCellWidth(e: Entry): number | null {
+  const core = (e.term as unknown as { _core?: { _charSizeService?: { width?: number } } })._core;
+  const w = core?._charSizeService?.width;
+  return typeof w === "number" && w > 0 ? w : null;
+}
+
+let probeCtx: CanvasRenderingContext2D | null = null;
+
+/** Width of "W" in the first face of `stack` at `size` px as the browser draws it now. */
+function fontCellWidth(stack: string, size: number): number | null {
+  try {
+    probeCtx ??= document.createElement("canvas").getContext("2d");
+    if (!probeCtx) return null;
+    probeCtx.font = `${size}px ${stack}`;
+    return probeCtx.measureText("W").width || null;
+  } catch {
+    return null;
+  }
 }
 
 function applyCheapSettings(e: Entry, s: Settings) {
@@ -757,6 +837,7 @@ function doFit(e: Entry) {
         if (dims.cols !== e.term.cols || dims.rows !== e.term.rows) e.fit.fit();
       }
       syncPtySize(e);
+      noteTerminalCols(e.id, e.term.cols);
     }
   }
   if (had !== e.hasSize || isShown(e) !== e.shownLast) scheduleReconcile(0);
@@ -1096,6 +1177,56 @@ export function refitAllTerminals(): void {
   scheduleReconcile(0);
 }
 
+export interface TerminalCheck {
+  cols: number;
+  rows: number;
+  /** Size last sent to the process by this view (0 = not sent: not running, not attached, or the send
+   *  failed). The process's own size lives in the backend and is not read here. */
+  ptyCols: number;
+  ptyRows: number;
+  fontFamily: string;
+  fontSize: number;
+  fontLoaded: boolean;
+  /** Cell width xterm measured vs the width the font draws now (css px); null when unknown. */
+  cellWidth: number | null;
+  fontWidth: number | null;
+  renderer: "webgl" | "dom";
+}
+
+/** What a pane's terminal measured and told the process, for the Terminal check dialog. */
+export function checkTerminal(id: SessionId): TerminalCheck | null {
+  const e = entries.get(id);
+  if (!e?.opened) return null;
+  const o = e.term.options;
+  const fontFamily = o.fontFamily ?? "";
+  const fontSize = o.fontSize ?? 13;
+  return {
+    cols: e.term.cols,
+    rows: e.term.rows,
+    ptyCols: e.lastSentCols,
+    ptyRows: e.lastSentRows,
+    fontFamily: firstFamily(fontFamily),
+    fontSize,
+    fontLoaded: fontReady(fontFamily, fontSize),
+    cellWidth: measuredCellWidth(e),
+    fontWidth: fontCellWidth(fontFamily, fontSize),
+    renderer: e.webgl ? "webgl" : "dom",
+  };
+}
+
+/** Re-measure the font, redraw, refit and send the size to the process again. */
+export function repairTerminal(id: SessionId): void {
+  const e = entries.get(id);
+  if (!e?.opened) return;
+  e.lastSentCols = e.lastSentRows = 0;
+  remeasure(e);
+  try {
+    e.term.refresh(0, e.term.rows - 1);
+  } catch {
+    /* not rendered yet */
+  }
+}
+
 export function getRendererStatus(): RendererStatus {
   probeGpu();
   return computeStatus();
@@ -1112,6 +1243,7 @@ export function disposeTerminal(id: SessionId): void {
   const e = entries.get(id);
   if (!e) return;
   entries.delete(id);
+  noteTerminalCols(id, null);
   e.disposed = true;
   e.gen++;
   const hadChannel = !!e.channel;
@@ -1145,6 +1277,19 @@ export function disposeTerminal(id: SessionId): void {
   scheduleReconcile(0);
   emitStatus();
 }
+
+// The bottom of the visible screen, blank rows dropped, for checks before Gridkeeper types into an agent
+// (terminal/screen.ts). Reads at most one screen of rows: no cost worth caching.
+setScreenReader((id, rows) => {
+  const e = entries.get(id);
+  if (!e) return null;
+  const b = e.term.buffer.active;
+  const lines: string[] = [];
+  // baseY, not viewportY: the live screen even while the user has scrolled up.
+  for (let i = b.baseY; i < Math.min(b.length, b.baseY + e.term.rows); i++) lines.push(b.getLine(i)?.translateToString(true) ?? "");
+  const filled = lines.filter((l) => l.trim() !== "");
+  return filled.slice(-rows);
+});
 
 // ---- debug hooks ----------------------------------------------------------------------------
 

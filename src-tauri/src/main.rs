@@ -13,6 +13,11 @@ fn main() {
     if let Some(code) = gridkeeper_lib::meter::hooks::main_from_env() {
         std::process::exit(code);
     }
+    // Heavy-command gate (`--gk-gate`, a synchronous PreToolUse hook): waits while memory is short or
+    // another build / test just started, then exits 0. Never prints.
+    if let Some(code) = gridkeeper_lib::meter::gate::main_from_env() {
+        std::process::exit(code);
+    }
     // Agent browser MCP helper (`--gk-mcp-browser`, started by Claude Code / Codex as a stdio MCP server):
     // forwards tool calls to the running Gridkeeper over its per-user pipe; no window, no Tauri.
     if let Some(code) = gridkeeper_lib::agent_browser::mcp::main_from_env() {

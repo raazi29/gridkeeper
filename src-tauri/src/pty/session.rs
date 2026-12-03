@@ -203,6 +203,9 @@ pub(crate) struct Session {
     emit_lock: Mutex<()>,
     /// Attention signals / activity of this run (see `attention.rs`).
     attention: Arc<Tracker>,
+    /// `claude attach <id>` (background mode): the agent runs outside this process tree. Stop and shutdown
+    /// end only this client and never type Ctrl+C, which `attach` would pass on and so cancel the agent's turn.
+    attach_client: bool,
 }
 
 fn short_label(id: &str) -> String {
@@ -254,6 +257,7 @@ impl Session {
             events,
             emit_lock: Mutex::new(()),
             attention,
+            attach_client: matches!(spec.resume, ResumeMode::Attach { .. }),
         })
     }
 
@@ -670,8 +674,8 @@ impl Session {
             return Ok(());
         }
         let first = self.begin_stopping();
-        if force {
-            tracing::info!(session = %self.id, "force-stopping session");
+        if force || self.attach_client {
+            tracing::info!(session = %self.id, attach = self.attach_client, "force-stopping session");
             self.kill_tree();
             return Ok(());
         }
@@ -709,7 +713,13 @@ impl Session {
     pub fn begin_shutdown(&self) {
         if self.is_live() {
             self.begin_stopping();
-            self.input.send_internal(b"\x03");
+            if self.attach_client {
+                // Before the pseudoconsole closes: a closing console would give `attach` its own chance to
+                // interrupt the agent. The background agent keeps working; the next launch attaches again.
+                self.kill_tree();
+            } else {
+                self.input.send_internal(b"\x03");
+            }
         }
     }
 

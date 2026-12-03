@@ -22,14 +22,19 @@ import { MemoryPressureNotice } from "./ResourceWarnings";
 import { pickExecutable, pickFolder } from "./util/pick";
 import { AGENT_LABEL } from "./util/session";
 import { defaultWorktreePath, isValidBranchName, splitArgs } from "./util/text";
+import { slugify } from "../lib/missionDoc";
 import { isBrowserCapable, startWithBrowser } from "./agentBrowser/store";
+import { afterTaskSessionCreated, taskAgentName, taskBranch, type TaskRef } from "../actions/taskDispatch";
 
 type WtMode = "none" | "existing" | "new";
 type PathState = { status: "idle" | "checking" | "ok" | "missing" | "unknown"; normalized?: string };
 
 const AGENTS: AgentKind[] = ["powershell", "claude", "codex", "generic"];
+/** "Run on" values that are not remote host ids. */
+const CLOUD_TARGET = "@cloud";
+const ADD_REMOTE = "@add";
 
-export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: string; preset?: LayoutPreset; onClose: () => void }) {
+export function NewSessionDialog({ groupId, preset, task, onClose }: { groupId?: string; preset?: LayoutPreset; task?: TaskRef; onClose: () => void }) {
   const t = useT();
   const last = useUi((s) => s.lastSession);
   const agents = useApp((s) => s.agents);
@@ -42,10 +47,12 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
     return w?.groups.map((g) => `${g.id}\u0000${g.name}`) ?? [];
   }));
 
-  const [agent, setAgent] = useState<AgentKind>(last.agent);
+  // A task needs an agent that can read a prompt: a shell / custom command falls back to Claude.
+  const [agent, setAgent] = useState<AgentKind>(task && (last.agent === "powershell" || last.agent === "generic") ? "claude" : last.agent);
+  const taskName = useMemo(() => (task ? taskAgentName(task.text) : ""), [task]);
   /** Account of the selected agent (Claude / Codex / catalog tool with account support). */
   const [profileId, setProfileId] = useState<string | null>(null);
-  const [cwd, setCwd] = useState(ws?.projectDir ?? "");
+  const [cwd, setCwd] = useState(task?.projectDir ?? ws?.projectDir ?? "");
   const [pathState, setPathState] = useState<PathState>({ status: "idle" });
   const [git, setGit] = useState<GitInfo | null>(null);
   const [wtMode, setWtMode] = useState<WtMode>("none");
@@ -54,9 +61,13 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
   const [newBranch, setNewBranch] = useState(true);
   const [wtPath, setWtPath] = useState("");
   const [wtPathEdited, setWtPathEdited] = useState(false);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<string | null>(null);
+  const [name, setName] = useState(taskName);
+  const [role, setRole] = useState<string | null>(task ? "builder" : null);
+  /** For a task: switch to "new worktree" once, when the folder turns out to be a git repo. */
+  const taskWtApplied = useRef(false);
   const [giveBrowser, setGiveBrowser] = useState(false);
+  // Claude background mode (experimental): the agent outlives Gridkeeper (actions/background.ts).
+  const [keepRunning, setKeepRunning] = useState(false);
   const [argsText, setArgsText] = useState("");
   const [command, setCommand] = useState("");
   /** Catalog tool id when agent = generic ("" = custom command). */
@@ -68,6 +79,15 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const checkSeq = useRef(0);
+  // Remote machine ("" = this PC): the agent runs there over SSH, in tmux (src-tauri/src/remote.rs).
+  const hosts = useApp(useShallow((s) => s.persisted.settings.remoteHosts ?? []));
+  const [hostId, setHostId] = useState("");
+  const host = hosts.find((h) => h.id === hostId) ?? null;
+  const [remoteDir, setRemoteDir] = useState("");
+  // Claude cloud: `claude --cloud "<task>"` creates a session on Anthropic's machines for this repository
+  // and returns; the pane shows its link. Nothing runs here after that.
+  const cloud = hostId === CLOUD_TARGET && agent === "claude";
+  const [cloudTask, setCloudTask] = useState(task?.text ?? "");
 
   // ---- working directory validation (on mount, blur, picker return) -----------
   const validateCwd = async (path: string): Promise<PathState> => {
@@ -106,8 +126,17 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
   }, []);
 
   useEffect(() => {
-    if (!git?.isRepo) setWtMode("none");
-  }, [git]);
+    if (!git?.isRepo) {
+      setWtMode("none");
+      return;
+    }
+    if (task && !taskWtApplied.current) {
+      taskWtApplied.current = true;
+      setWtMode("new");
+      setNewBranch(true);
+      setBranch(taskBranch(taskName));
+    }
+  }, [git, task, taskName]);
 
   useEffect(() => {
     if (!wtPathEdited && git?.root) setWtPath(branch.trim() ? defaultWorktreePath(git.root, branch) : "");
@@ -152,8 +181,13 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
   const cwdError =
     pathState.status === "missing" ? t("newSession.cwdMissing") : submitted && !cwd.trim() ? t("newSession.cwdRequired") : null;
   const commandError = agent === "generic" && !tool && submitted && !command.trim() ? t("newSession.commandRequired") : null;
-  const canSubmit =
-    !busy &&
+  const canSubmitRemote = !busy && !!target && (agent !== "generic" || !!command.trim());
+  const canSubmitCloud = !busy && !!target && avail.ok && !!cwd.trim() && pathState.status !== "missing" && !!cloudTask.trim();
+  const canSubmit = host
+    ? canSubmitRemote
+    : cloud
+      ? canSubmitCloud
+    : !busy &&
     avail.ok &&
     !!cwd.trim() &&
     pathState.status !== "missing" &&
@@ -179,6 +213,14 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
     e?.preventDefault();
     setSubmitted(true);
     if (!canSubmit) return;
+    if (host) {
+      submitRemote(host.id);
+      return;
+    }
+    if (cloud) {
+      await submitCloud();
+      return;
+    }
     setBusy(true);
     try {
       let ps = pathState;
@@ -222,9 +264,11 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
 
       const app = useApp.getState();
       if (preset) app.updateLayout(target, { preset, maximized: null });
-      const n = Math.min(8, Math.max(1, count));
+      const n = task ? 1 : Math.min(8, Math.max(1, count));
       for (let i = 0; i < n; i++) {
-        const withBrowser = giveBrowser && isBrowserCapable(agent);
+        const bg = keepRunning && agent === "claude";
+        // The browser tool is added to the launch command line, which a background session does not get.
+        const withBrowser = giveBrowser && isBrowserCapable(agent) && !bg;
         const id = newSession({
           groupId: target,
           agent,
@@ -237,9 +281,12 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           worktree,
           role,
           start: !withBrowser,
+          background: bg,
         });
         // Opt in before the launch: the adapter reads the opt-in when it builds the command line.
         if (withBrowser) void startWithBrowser(id);
+        const owner = slugify(name.trim() || taskName);
+        if (task && owner && agent !== "powershell") afterTaskSessionCreated(id, owner, task);
       }
       useUi.getState().setLastSession({ agent, profileId: showAccounts && profileId ? profileId : last.profileId });
       // Make sure the target group is visible.
@@ -255,7 +302,69 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
     }
   };
 
-  const title = preset === "columns" ? t("newSession.titleSplitColumns") : preset === "rows" ? t("newSession.titleSplitRows") : t("newSession.title");
+  /** Claude cloud: one short pane that runs `claude --cloud "<task>"` in the repository folder (never re-run on restore). */
+  const submitCloud = async () => {
+    setBusy(true);
+    try {
+      let ps = pathState;
+      if (ps.status === "idle") ps = await validateCwd(cwd);
+      if (ps.status === "missing") return;
+      const text = cloudTask.trim();
+      const claudePath = agents.find((a) => a.kind === "claude" && !a.preset)?.path ?? "claude";
+      // The command runs as a plain program: carry the chosen Claude account's home explicitly.
+      const configDir = profile?.configDir ?? null;
+      newSession({
+        groupId: target,
+        agent: "generic",
+        cwd: ps.normalized ?? cwd.trim(),
+        name: name.trim() || t("newSession.cloudPaneName", { task: text.length > 40 ? `${text.slice(0, 40)}…` : text }),
+        command: claudePath,
+        args: ["--cloud", text],
+        env: configDir ? [{ key: "CLAUDE_CONFIG_DIR", value: configDir }] : [],
+        role,
+        autoStart: false,
+        resumeOnRestore: { mode: "none" },
+        noAutoRetry: true,
+      });
+      onClose();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** On a remote machine: no local folder, worktree, account or browser; the folder is the server's. */
+  const submitRemote = (hid: string) => {
+    const app = useApp.getState();
+    if (preset) app.updateLayout(target, { preset, maximized: null });
+    const dir = remoteDir.trim();
+    const n = task ? 1 : Math.min(8, Math.max(1, count));
+    for (let i = 0; i < n; i++) {
+      const id = newSession({
+        groupId: target,
+        agent,
+        cwd: dir || "~",
+        name: name.trim() ? (n > 1 ? `${name.trim()} ${i + 1}` : name.trim()) : undefined,
+        profileId: null,
+        command: agent === "generic" ? command.trim() : null,
+        preset: null,
+        args,
+        role,
+        remote: { hostId: hid, dir },
+      });
+      const owner = slugify(name.trim() || taskName);
+      if (task && owner && agent !== "powershell") afterTaskSessionCreated(id, owner, task);
+    }
+    useUi.getState().setLastSession({ agent, profileId: last.profileId });
+    const loc = app.persisted.workspaces.find((w) => w.groups.some((g) => g.id === target));
+    if (loc) {
+      if (app.persisted.activeWorkspaceId !== loc.id) app.setActiveWorkspace(loc.id);
+      app.setActiveGroup(loc.id, target);
+      useUi.getState().markVisited(loc.id);
+    }
+    onClose();
+  };
+
+  const title = task ? t("newSession.titleTask") : preset === "columns" ? t("newSession.titleSplitColumns") : preset === "rows" ? t("newSession.titleSplitRows") : t("newSession.title");
 
   return (
     <Modal
@@ -267,7 +376,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           <span className="footer-note">{t.rich("newSession.footerHint", { kbd: (c) => <kbd className="kbd">{c}</kbd> })}</span>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" onClick={() => void submit()} disabled={!canSubmit}>
-            {busy ? t("newSession.starting") : count > 1 ? t("newSession.startMany", { count }) : t("newSession.startOne")}
+            {busy ? t("newSession.starting") : count > 1 && !task ? t("newSession.startMany", { count }) : t("newSession.startOne")}
           </Button>
         </>
       }
@@ -285,7 +394,12 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           }
         }}
       >
-        <MemoryPressureNotice count={count} />
+        {task && (
+          <div className="callout" role="note">
+            {t("newSession.taskNote", { task: task.text })}
+          </div>
+        )}
+        <MemoryPressureNotice count={task ? 1 : count} />
         <Field label={t("newSession.agent")}>
           <Segmented
             ariaLabel={t("newSession.agent")}
@@ -298,12 +412,48 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
               badge: !availability[k].ok ? <span className="dot is-err seg-dot" /> : null,
             }))}
           />
-          <div className={`field-msg${avail.ok ? (avail.unknown ? " is-warn" : "") : " is-error"} mono-ish`} title={avail.text}>
-            {avail.text}
-          </div>
+          {host ? (
+            <div className="field-msg mono-ish">{t("newSession.remoteAgentNote", { host: host.name || host.host })}</div>
+          ) : (
+            <div className={`field-msg${avail.ok ? (avail.unknown ? " is-warn" : "") : " is-error"} mono-ish`} title={avail.text}>
+              {avail.text}
+            </div>
+          )}
         </Field>
 
-        {agent === "generic" && tools.length > 0 && (
+        <Field label={t("newSession.runOn")} hint={host ? t("newSession.runOnRemoteHint") : cloud ? t("newSession.cloudHint") : undefined}>
+          {hosts.length > 0 || agent === "claude" ? (
+            <Select
+              value={hostId}
+              aria-label={t("newSession.runOn")}
+              onChange={(e) => {
+                const id = e.target.value;
+                if (id === ADD_REMOTE) {
+                  useUi.getState().openDialog({ kind: "settings", section: "remote" });
+                  return;
+                }
+                setHostId(id);
+                setRemoteDir(hosts.find((h) => h.id === id)?.defaultDir ?? "");
+              }}
+            >
+              <option value="">{t("newSession.thisComputer")}</option>
+              {hosts.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name || h.host}
+                  {h.user ? ` · ${h.user}@${h.host}` : ` · ${h.host}`}
+                </option>
+              ))}
+              {agent === "claude" && <option value={CLOUD_TARGET}>{t("newSession.claudeCloud")}</option>}
+              {hosts.length === 0 && <option value={ADD_REMOTE}>{t("newSession.addRemote")}</option>}
+            </Select>
+          ) : (
+            <button type="button" className="link-btn" onClick={() => useUi.getState().openDialog({ kind: "settings", section: "remote" })}>
+              {t("newSession.addRemote")}
+            </button>
+          )}
+        </Field>
+
+        {agent === "generic" && !host && tools.length > 0 && (
           <Field label={t("newSession.tool")} htmlFor="ns-tool" hint={t("newSession.toolHint")}>
             <Select id="ns-tool" value={tool} onChange={(e) => setTool(e.target.value)}>
               {tools.map((tl) => (
@@ -317,7 +467,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           </Field>
         )}
 
-        {showAccounts && (
+        {showAccounts && !host && (agent === "claude" || !cloud) && (
           <Field
             label={t("newSession.account")}
             warn={
@@ -380,7 +530,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           </Field>
         )}
 
-        {agent === "generic" && !tool && (
+        {agent === "generic" && (!tool || host) && (
           <Field label={t("newSession.command")} htmlFor="ns-cmd" error={commandError} hint={t("newSession.commandHint")}>
             <div className="input-group">
               <Input id="ns-cmd" mono value={command} onChange={(e) => setCommand(e.target.value)} placeholder={executablePlaceholder()} invalid={!!commandError} />
@@ -397,6 +547,19 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           </Field>
         )}
 
+        {cloud && (
+          <Field label={t("newSession.cloudTask")} htmlFor="ns-cloud" error={submitted && !cloudTask.trim() ? t("newSession.cloudTaskRequired") : null}>
+            <textarea id="ns-cloud" className="input" rows={3} value={cloudTask} onChange={(e) => setCloudTask(e.target.value)} placeholder={t("newSession.cloudTaskPlaceholder")} />
+          </Field>
+        )}
+
+        {host && (
+          <Field label={t("newSession.remoteDir", { host: host.name || host.host })} htmlFor="ns-rdir" hint={t("newSession.remoteDirHint")}>
+            <Input id="ns-rdir" mono value={remoteDir} onChange={(e) => setRemoteDir(e.target.value)} placeholder="~/project" />
+          </Field>
+        )}
+
+        {!host && (
         <Field label={t("newSession.directory")} htmlFor="ns-cwd" error={cwdError} hint={pathState.status === "unknown" ? t("newSession.cwdUnverified") : undefined}>
           <div className="input-group">
             <Input
@@ -426,8 +589,9 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
             </Button>
           </div>
         </Field>
+        )}
 
-        {git?.isRepo && (
+        {git?.isRepo && !host && !cloud && (
           <Field label={t("newSession.gitWorktree")}>
             <Segmented
               size="sm"
@@ -494,7 +658,16 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           <RolePicker id="ns-role" value={role} onChange={setRole} />
         </Field>
 
-        {isBrowserCapable(agent) && (
+        {agent === "claude" && !host && !cloud && (
+          <Field label={t("background.field")} hint={t("background.hint")}>
+            <label className="check">
+              <input type="checkbox" checked={keepRunning} onChange={(e) => setKeepRunning(e.target.checked)} />
+              {t("background.keepRunning")}
+            </label>
+          </Field>
+        )}
+
+        {isBrowserCapable(agent) && !host && !cloud && !(keepRunning && agent === "claude") && (
           <Field label={t("newSession.browser")} hint={t("newSession.browserHint")}>
             <label className="check">
               <input type="checkbox" checked={giveBrowser} onChange={(e) => setGiveBrowser(e.target.checked)} />
@@ -503,11 +676,14 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
           </Field>
         )}
 
+        {!cloud && (
         <Field label={t("newSession.arguments")} htmlFor="ns-args" hint={args.length ? <span className="mono">{args.map((a) => (/\s/.test(a) || a === "" ? JSON.stringify(a) : a)).join("  ")}</span> : t("newSession.argumentsHint")}>
           <Input id="ns-args" mono value={argsText} onChange={(e) => setArgsText(e.target.value)} placeholder={agent === "claude" ? "--model opus" : agent === "codex" ? "--model gpt-5" : ""} />
         </Field>
+        )}
 
         <div className="field-pair">
+          {!task && !cloud && (
           <Field label={t("newSession.count")}>
             <div className="stepper" role="group" aria-label={t("newSession.countAria")}>
               <button type="button" className="stepper-btn" aria-label={t("newSession.fewer")} disabled={count <= 1} onClick={() => setCount((c) => Math.max(1, c - 1))}>
@@ -521,6 +697,7 @@ export function NewSessionDialog({ groupId, preset, onClose }: { groupId?: strin
               </button>
             </div>
           </Field>
+          )}
           <Field label={t("newSession.group")}>
             <Select value={target} onChange={(e) => setTarget(e.target.value)} aria-label={t("newSession.targetGroup")}>
               {groups.map((g) => {

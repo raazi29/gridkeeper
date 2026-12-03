@@ -1,0 +1,36 @@
+/* Turn ledger review (components/turns/TurnDialog.tsx). */
+.turn-review {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.turn-review ul {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+}
+.turn-files {
+  list-style: none;
+  padding-left: 0 !important;
+  max-height: 260px;
+  overflow: auto;
+  font-size: 12px;
+}
+.turn-files li {
+  padding: 1px 0;
+  overflow-wrap: anywhere;
+}
+.turn-status {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--text-2);
+}
+.turn-files .is-A .turn-status {
+  color: var(--ok, var(--accent));
+}
+.turn-files .is-D .turn-status {
+  color: var(--err, var(--accent));
+}
+.turn-dim {
+  color: var(--text-2);
+  font-size: 12px;
+}

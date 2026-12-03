@@ -235,6 +235,7 @@ fn check_default_shell(r: &mut Report<'_>, core: &SessionCore, scratch: &Path) -
         resume: ResumeMode::None,
         agent_session_id: None,
         preset: None,
+        remote: None,
         cols: 120,
         rows: 30,
     };
@@ -335,6 +336,7 @@ fn check_containment(r: &mut Report<'_>, core: &SessionCore, shell: Option<&Path
         resume: ResumeMode::None,
         agent_session_id: None,
         preset: None,
+        remote: None,
         cols: 120,
         rows: 30,
     };

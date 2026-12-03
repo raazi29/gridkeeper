@@ -204,6 +204,10 @@ pub fn display_command(program: &Path, args: &[String]) -> String {
 
 /// Resolve executable, arguments, environment and cwd for a session.
 pub fn resolve_launch(spec: &SessionSpec, profiles: &ProfileStore, settings: &Settings) -> AppResult<LaunchPlan> {
+    // On another machine: ssh in the PTY, the agent on the server (accounts and hooks stay local).
+    if let Some(remote) = spec.remote.as_ref().filter(|r| !r.host_id.trim().is_empty()) {
+        return crate::remote::resolve(spec, remote, settings);
+    }
     let cwd = validate_spec(spec)?;
     let adapter = adapter_for(spec.agent);
     let has_command = !spec.command.as_deref().map(str::trim).unwrap_or("").is_empty();
@@ -255,7 +259,10 @@ pub fn resolve_launch(spec: &SessionSpec, profiles: &ProfileStore, settings: &Se
         }
         None => adapter.configure(&ctx, &exe, &mut plan)?,
     }
-    plan.args.extend(spec.args.iter().cloned());
+    // A background pane's arguments went to `claude --bg` when the session started; `attach` takes none.
+    if !matches!(spec.resume, ResumeMode::Attach { .. }) {
+        plan.args.extend(spec.args.iter().cloned());
+    }
 
     // User environment last: it may intentionally override anything above,
     // including re-adding a variable an adapter removed.

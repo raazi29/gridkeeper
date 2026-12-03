@@ -24,14 +24,18 @@ import { withSaber } from "../theme/saber";
 import { THEMES, getTheme } from "../theme/themes";
 import { HyperspaceToggle, MissionFxToggle, SaberSettings, ThemeEffects } from "./AppearanceExtras";
 import { ThemeCard } from "./ThemeCard";
+import { RemoteHostsSettings } from "./settings/RemoteHosts";
 import { BrowserSettings } from "../browser/BrowserSettings";
 import { ClaudeHooksSetting, SpendGuardSettings } from "./spend/SpendGuardSettings";
+import { readPrefs as readContextSaverPrefs, writePrefs as writeContextSaverPrefs } from "../actions/contextSaver";
+import { readAutoContinuePrefs, writeAutoContinuePrefs, type AutoContinuePrefs } from "../actions/autoContinue";
 
-type Section = "appearance" | "terminal" | "agents" | "keys" | "interface" | "notifications";
+type Section = "appearance" | "terminal" | "agents" | "remote" | "keys" | "interface" | "notifications";
 const SECTIONS: { id: Section; label: MessageKey }[] = [
   { id: "appearance", label: "settings.section.appearance" },
   { id: "terminal", label: "settings.section.terminal" },
   { id: "agents", label: "settings.section.agents" },
+  { id: "remote", label: "settings.section.remote" },
   { id: "keys", label: "settings.section.keys" },
   { id: "interface", label: "settings.section.interface" },
   { id: "notifications", label: "settings.section.notifications" },
@@ -60,6 +64,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           {section === "appearance" && <AppearanceSection />}
           {section === "terminal" && <TerminalSection />}
           {section === "agents" && <AgentsSection />}
+          {section === "remote" && <RemoteHostsSettings />}
           {section === "keys" && <KeysSection />}
           {section === "interface" && <InterfaceSection />}
           {section === "notifications" && <NotificationSettings />}
@@ -340,7 +345,11 @@ function AgentsSection() {
           </Field>
         );
       })}
+      <AutoContinueSetting />
+      <HeavyGateSetting />
+      <AppBuildingSetting />
       <CostMeterSetting />
+      <ContextSaverSetting />
       <ClaudeHooksSetting />
       <SpendGuardSettings />
     </div>
@@ -362,6 +371,76 @@ function CostMeterSetting() {
         label={t("settings.agents.costMeterLabel")}
         hint={t.rich("settings.agents.costMeterDisclosure", { code: (c) => <code>{c}</code> })}
       />
+    </div>
+  );
+}
+
+/** Heavy-command gate (meter/gate.rs): Claude's builds and tests take turns instead of filling memory at once. */
+function HeavyGateSetting() {
+  const t = useT();
+  const [on, setOn] = useSetting("heavyGate");
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.heavyGate")}</div>
+      <Toggle checked={on !== false} onChange={setOn} label={t("settings.agents.heavyGateLabel")} hint={t("settings.agents.heavyGateHint")} />
+    </div>
+  );
+}
+
+/** Parallel agents on one app: own dev-server ports, and new worktrees that already have the .env files. */
+function AppBuildingSetting() {
+  const t = useT();
+  const [ports, setPorts] = useSetting("devPorts");
+  const [envCopy, setEnvCopy] = useSetting("worktreeEnvCopy");
+  const [turns, setTurns] = useSetting("turnLedger");
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.appBuilding")}</div>
+      <Toggle checked={ports !== false} onChange={setPorts} label={t("settings.agents.devPortsLabel")} hint={t("settings.agents.devPortsHint")} />
+      <Toggle checked={envCopy !== false} onChange={setEnvCopy} label={t("settings.agents.envCopyLabel")} hint={t("settings.agents.envCopyHint")} />
+      <Toggle checked={turns !== false} onChange={setTurns} label={t("settings.agents.turnLedgerLabel")} hint={t("settings.agents.turnLedgerHint")} />
+    </div>
+  );
+}
+
+/** Auto-continue (per machine): agents pick their work back up after a crash, a usage limit or a dropped connection. */
+function AutoContinueSetting() {
+  const t = useT();
+  const [prefs, setPrefs] = useState(readAutoContinuePrefs);
+  const update = (p: AutoContinuePrefs) => {
+    setPrefs(p);
+    writeAutoContinuePrefs(p);
+  };
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.autoContinue")}</div>
+      <Toggle checked={prefs.afterCrash} onChange={(v) => update({ ...prefs, afterCrash: v })} label={t("settings.agents.autoContinueCrash")} hint={t("settings.agents.autoContinueCrashHint")} />
+      <Toggle checked={prefs.restartCrashed} onChange={(v) => update({ ...prefs, restartCrashed: v })} label={t("settings.agents.autoContinueRestart")} hint={t("settings.agents.autoContinueRestartHint")} />
+      <Toggle checked={prefs.afterLimit} onChange={(v) => update({ ...prefs, afterLimit: v })} label={t("settings.agents.autoContinueLimit")} hint={t("settings.agents.autoContinueLimitHint")} />
+      <Toggle checked={prefs.reconnectRemote} onChange={(v) => update({ ...prefs, reconnectRemote: v })} label={t("settings.agents.autoContinueReconnect")} hint={t("settings.agents.autoContinueReconnectHint")} />
+    </div>
+  );
+}
+
+/** Context saver (per machine): suggest a handoff + fresh conversation when a Claude pane's context runs high. */
+function ContextSaverSetting() {
+  const t = useT();
+  const [prefs, setPrefs] = useState(readContextSaverPrefs);
+  const update = (p: typeof prefs) => {
+    setPrefs(p);
+    writeContextSaverPrefs(p);
+  };
+  return (
+    <div className="cost-meter-setting">
+      <div className="micro-label">{t("settings.agents.contextSaver")}</div>
+      <Toggle checked={prefs.mode !== "off"} onChange={(v) => update({ ...prefs, mode: v ? "suggest" : "off" })} label={t("settings.agents.contextSaverLabel")} hint={t("settings.agents.contextSaverHint")} />
+      <Field label={t("settings.agents.contextSaverPct")} htmlFor="st-ctx-pct">
+        <Select id="st-ctx-pct" value={String(prefs.pct)} disabled={prefs.mode === "off"} onChange={(e) => update({ ...prefs, pct: Number(e.currentTarget.value) })}>
+          {[50, 60, 70, 80, 90].map((p) => (
+            <option key={p} value={p}>{`${p} %`}</option>
+          ))}
+        </Select>
+      </Field>
     </div>
   );
 }
@@ -404,6 +483,7 @@ function InterfaceSection() {
   const [diag, setDiag] = useSetting("statusBarDiagnostics");
   const [memWarn, setMemWarn] = useSetting("lowMemoryWarnings");
   const [memHold, setMemHold] = useSetting("lowMemoryHold");
+  const [memStop, setMemStop] = useSetting("memoryAutoStop");
   const [collapsed, setCollapsed] = useSetting("sidebarCollapsed");
   const [inspector, setInspector] = useSetting("inspectorOpen");
   const flightLog = useFlightLog((s) => s.data.enabled);
@@ -421,6 +501,12 @@ function InterfaceSection() {
             onChange={setMemHold}
             label={t("settings.interface.lowMemoryHold")}
             hint={t("settings.interface.lowMemoryHoldHint")}
+          />
+          <Toggle
+            checked={memStop !== false}
+            onChange={setMemStop}
+            label={t("settings.interface.memoryAutoStop")}
+            hint={t("settings.interface.memoryAutoStopHint")}
           />
         </>
       )}

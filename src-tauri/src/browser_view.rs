@@ -501,7 +501,8 @@ mod imp {
     use tauri::{Emitter, Manager, PhysicalPosition, PhysicalSize, Rect, Webview, WebviewUrl};
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
     use webview2_com::{
-        AcceleratorKeyPressedEventHandler, CapturePreviewCompletedHandler, DocumentTitleChangedEventHandler,
+        AcceleratorKeyPressedEventHandler, CallDevToolsProtocolMethodCompletedHandler, CapturePreviewCompletedHandler,
+        DevToolsProtocolEventReceivedEventHandler, DocumentTitleChangedEventHandler,
         FocusChangedEventHandler, HistoryChangedEventHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
         SourceChangedEventHandler, take_pwstr,
     };
@@ -710,6 +711,37 @@ mod imp {
         Mods { ctrl: down(VK_CONTROL.0), alt: down(VK_MENU.0), shift: down(VK_SHIFT.0), meta: down(VK_LWIN.0) || down(VK_RWIN.0) }
     }
 
+    /// Uncaught exceptions and console errors of the page, kept by `crate::page_errors`. Two DevTools
+    /// events; `console.log` and friends are dropped by a substring check before any parsing.
+    unsafe fn listen_page_errors(core: &ICoreWebView2, pane: &str) -> windows_core::Result<()> {
+        // SAFETY (whole function): registering handlers on a live CoreWebView2 from the UI thread.
+        unsafe {
+            let mut token = 0i64;
+            for event in ["Runtime.exceptionThrown", "Runtime.consoleAPICalled"] {
+                let receiver = core.GetDevToolsProtocolEventReceiver(&windows_core::HSTRING::from(event))?;
+                let p = pane.to_string();
+                receiver.add_DevToolsProtocolEventReceived(
+                    &DevToolsProtocolEventReceivedEventHandler::create(Box::new(move |_, args| {
+                        let Some(args) = args else { return Ok(()) };
+                        let mut json = PWSTR::null();
+                        args.ParameterObjectAsJson(&mut json)?;
+                        let json = take_pwstr(json);
+                        if event == "Runtime.exceptionThrown" || json.contains("\"type\":\"error\"") || json.contains("\"type\":\"assert\"") {
+                            crate::page_errors::record(&p, event, &json);
+                        }
+                        Ok(())
+                    })),
+                    &mut token,
+                )?;
+            }
+            core.CallDevToolsProtocolMethod(
+                &windows_core::HSTRING::from("Runtime.enable"),
+                &windows_core::HSTRING::from("{}"),
+                &CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(()))),
+            )
+        }
+    }
+
     /// WebView2 handlers of one view: page state -> `browser-view-state`, focus -> `browser-view-focus`,
     /// app shortcuts -> `browser-view-shortcut` (kept from the page).
     unsafe fn hook(controller: &ICoreWebView2Controller, app: AppHandle, label: String, pane: String) -> windows_core::Result<()> {
@@ -722,6 +754,9 @@ mod imp {
             core.add_NavigationStarting(
                 &NavigationStartingEventHandler::create(Box::new(move |sender, _| {
                     set_loading(&l, true);
+                    // Errors describe the page on screen: a reload or a new page starts a fresh list, so an
+                    // error that is already fixed is never sent again.
+                    crate::page_errors::forget(&p);
                     if let Some(core) = sender {
                         emit_state(&a, &l, &p, &core);
                     }
@@ -792,6 +827,11 @@ mod imp {
                 })),
                 &mut token,
             )?;
+
+            // Page errors (crate::page_errors): optional, a failure here leaves the view working.
+            if let Err(e) = listen_page_errors(&core, &pane) {
+                tracing::warn!(error = %e, "could not listen to the browser view's page errors");
+            }
 
             let (a, p) = (app, pane);
             controller.add_AcceleratorKeyPressed(
@@ -918,6 +958,7 @@ mod imp {
 
     pub fn close(app: &AppHandle, pane_id: &str) -> AppResult<bool> {
         let label = label_of(pane_id)?;
+        crate::page_errors::forget(pane_id);
         let had_focus = VIEWS.lock().remove(&label).is_some_and(|v| v.focused);
         let Some(wv) = app.get_webview(&label) else { return Ok(false) };
         let closed = wv.close().is_ok();

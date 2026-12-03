@@ -30,7 +30,14 @@
 //! - `agent_browser` shared browser for agents (a tab each): MCP helper mode, CDP pipe, take-over, confirmations
 //! - `logging` / `redact` structured logs with secret redaction
 //! - `webview_guard` reload / rebuild the main window when a WebView2 process dies
+//! - `hang_watch`  rebuild the main window when its UI thread is stuck waiting on a stalled WebView2
 
+pub mod account_switch;
+pub mod claude_bg;
+pub mod remote_tests;
+pub mod worktree_env;
+pub mod page_errors;
+pub mod turns;
 pub mod accounts;
 pub mod agent_browser;
 pub mod adapters;
@@ -42,6 +49,7 @@ pub mod commands;
 pub mod diagnostics;
 pub mod git;
 pub mod gpu;
+pub mod hang_watch;
 pub mod logging;
 pub mod merge;
 pub mod memguard;
@@ -55,7 +63,9 @@ pub mod procs;
 pub mod profiles;
 pub mod pty;
 pub mod redact;
+pub mod remote;
 pub mod replay;
+pub mod run_marker;
 pub mod sandbox;
 pub mod selftest;
 pub mod skills;
@@ -156,6 +166,8 @@ pub fn run() {
             if let Some(w) = webview_guard::main_webview(app.handle()) {
                 webview_guard::install(&w);
             }
+            // UI hang watchdog: setup runs on the UI thread, whose wait chain it samples.
+            hang_watch::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -236,6 +248,18 @@ pub fn run() {
             commands::replay::replay_save_file,
             commands::meter::meter_snapshot,
             memguard::memory_status,
+            memguard::memory_stop_process,
+            remote::remote_check,
+            remote::remote_stop,
+            account_switch::claude_copy_conversation,
+            claude_bg::claude_bg_start,
+            claude_bg::claude_bg_list,
+            claude_bg::claude_bg_stop,
+            page_errors::browser_page_errors,
+            turns::turn_snapshot,
+            turns::turn_review,
+            turns::turn_undo,
+            turns::turn_available,
             phone::phone_alerts_get,
             phone::phone_alerts_set,
             phone::phone_alerts_new_topic,

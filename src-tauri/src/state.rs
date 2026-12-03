@@ -44,6 +44,7 @@ impl AppCtx {
         std::fs::create_dir_all(&logs_dir)?;
         let log_guard = crate::logging::init(&logs_dir).ok();
         tracing::info!(version = env!("CARGO_PKG_VERSION"), "gridkeeper starting");
+        crate::run_marker::begin(&data_dir);
         if let Some(s) = sandbox {
             tracing::info!(name = %s.name, data_dir = %s.data_dir.display(), webview_folder_set = s.set_webview_folder, "sandbox mode");
         }
@@ -101,6 +102,7 @@ impl AppCtx {
         self.sessions.shutdown_all(std::time::Duration::from_millis(1500));
         self.missions.clear();
         self.meter.stop();
+        crate::run_marker::end();
     }
 }
 

@@ -58,6 +58,7 @@ import { shortPath } from "../util/text";
 import { beginTaskDrag, endTaskDrag } from "./mcDrag";
 import { RoleTag, roleStyle } from "./RoleTag";
 import "../../styles/missionBoard.css";
+import { startAgentOnTask } from "../../actions/taskDispatch";
 
 type MenuEvent = MenuOpenEvent;
 
@@ -406,6 +407,7 @@ function Board({
       "separator",
       { label: tr("mcNode.menu.assignTo"), children: owners.length ? owners : [{ label: tr("mcNode.menu.noTeammates"), disabled: true }] },
       { label: tr("mcNode.menu.unassign"), disabled: writing || t.owners.length === 0, onSelect: () => void run((text) => setTaskOwners(text, t.line, []), { expect: expect(t) }) },
+      { label: tr("mcNode.menu.startAgent"), disabled: t.state === "done", onSelect: () => startAgentOnTask({ line: t.line, text: t.text, projectDir }) },
       "separator",
       { label: tr("mcNode.menu.editText"), hint: "F2", disabled: writing, onSelect: () => startEdit(t) },
       { label: tr("mcNode.menu.moveUp"), hint: "Alt+↑", disabled: writing || i <= 0, onSelect: () => reorder(t, true) },

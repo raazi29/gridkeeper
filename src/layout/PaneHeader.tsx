@@ -4,17 +4,20 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
-import { closeSession, renameSession, restartSession, startSession, stopSession } from "../actions/sessions";
+import { closeSession, renameSession, startSession, stopSession } from "../actions/sessions";
 import type { SessionId } from "../lib/types";
 import { selectSessionMeta, useApp } from "../store/appStore";
+import { cancelLimitResume, useLimitResumes } from "../actions/autoContinue";
+import { hasFindings, openTurn, useTurns } from "../actions/turnLedger";
 import { focusTerminal } from "../terminal/registry";
-import { confirmAction } from "./confirm";
+import { confirmCloseSession, confirmForceStop } from "../actions/commands";
 import { QuickLaunchButton } from "../components/QuickLaunch";
 import { AgentGlyph, IconBranch, IconClose, IconMaximize, IconMore, IconPlay, IconRestart, IconRestore, IconStop } from "./icons";
 import { beginPaneDrag, endPaneDrag } from "./paneDrag";
+import { nameParts } from "./paneName";
 import { AttentionLamp } from "../components/AttentionBits";
 import { RoleTag } from "../components/mission/RoleTag";
-import { buildSessionMenu } from "../components/menus/sessionMenu";
+import { buildSessionMenu, confirmRestart } from "../components/menus/sessionMenu";
 import { useContextMenu, type MenuItem as AppMenuItem } from "../components/ui/Menu";
 import { clearRenameRequest, renameSeqFor, useRenameRequest } from "../store/renameRequest";
 import { MutedGlyph } from "../components/MutedGlyph";
@@ -205,6 +208,7 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
   useEffect(() => {
     if (editing) {
       renameDone.current = false;
+      inputRef.current?.focus();
       inputRef.current?.select();
     }
   }, [editing]);
@@ -233,11 +237,9 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
     useApp.getState().updateLayout(groupId, { maximized: maximized ? null : sessionId });
   }, [groupId, maximized, sessionId]);
 
-  const onRestart = useCallback(async () => {
-    const name = meta?.name ?? t("command.sessionFallbackName");
-    if (live && !(await confirmAction(t("pane.confirm.restartMessage", { name }), { title: t("pane.confirm.restartTitle"), confirmLabel: t("common.restart") })))
-      return;
-    void restartSession(sessionId);
+  const onRestart = useCallback(() => {
+    // Same dialog as the session menu and Mission Control (shared ConfirmDialog: modal stack, Cancel focused).
+    void confirmRestart(sessionId, meta?.name ?? t("command.sessionFallbackName"), { mode: "continue" }, live);
   }, [live, meta?.name, sessionId, t]);
 
   const onStopOrStart = useCallback(
@@ -247,22 +249,17 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
         return;
       }
       if (e.shiftKey) {
-        const name = meta?.name ?? t("command.sessionFallbackName");
-        if (await confirmAction(t("pane.confirm.forceStopMessage", { name }), { title: t("pane.confirm.forceStopTitle"), confirmLabel: t("command.forceStop.confirm") }))
-          void stopSession(sessionId, true);
+        void confirmForceStop(sessionId);
         return;
       }
       void stopSession(sessionId, false);
     },
-    [live, meta?.name, meta?.resumeOnRestore, sessionId, t],
+    [live, meta?.resumeOnRestore, sessionId],
   );
 
-  const onClose = useCallback(async () => {
-    const name = meta?.name ?? t("command.sessionFallbackName");
-    if (live && !(await confirmAction(t("pane.confirm.closeMessage", { name }), { title: t("pane.closeSession"), confirmLabel: t("common.close") })))
-      return;
-    void closeSession(sessionId);
-  }, [live, meta?.name, sessionId, t]);
+  const onClose = useCallback(() => {
+    void confirmCloseSession(sessionId);
+  }, [sessionId]);
 
   const closeMenu = useCallback(() => setMenuAnchor(null), []);
   const [portsAnchor, setPortsAnchor] = useState<HTMLElement | null>(null);
@@ -274,6 +271,16 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
       return { view: viewOf(n, ownOrigin(), currentEngine()), loading: !!n?.loading, url: n?.url ?? null };
     }),
   );
+
+  const limitResumeAt = useLimitResumes((s) => s.at[sessionId] ?? null);
+  const lastTurn = useTurns((s) => s.byPane[sessionId]?.slice(-1)[0]);
+  // Remote sessions: the server's name (Settings › Remote machines), the host id if it was removed.
+  const remoteHost = useApp((s) => {
+    const r = meta?.remote;
+    if (!r) return null;
+    const h = s.persisted.settings.remoteHosts?.find((x) => x.id === r.hostId);
+    return h ? h.name || h.host : r.hostId;
+  });
 
   if (!meta) return <div className="pane-header" />;
   const isBrowser = meta.kind === "browser";
@@ -382,7 +389,11 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
               setEditing(true);
             }}
           >
-            {meta.name}
+            {nameParts(meta.name).map((p, i) => (
+              <span key={i} className={i === 0 ? "pane-name-head" : "pane-name-tail"}>
+                {p}
+              </span>
+            ))}
           </span>
         )}
         {!isBrowser && <RoleTag role={meta.role} />}
@@ -412,6 +423,41 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
           >
             {profile && <span className="pane-chip-dot" style={{ background: profile.color }} />}
             <span className="pane-chip-text">{profile?.name ?? t("pane.accountDefault")}</span>
+          </span>
+        )}
+        {lastTurn && !lastTurn.undone && (
+          <button
+            type="button"
+            className={`pane-chip pane-chip--turn${hasFindings(lastTurn) ? " is-warn" : ""}`}
+            title={t("turns.chipTitle", { count: lastTurn.review.files.length })}
+            onClick={() => openTurn(lastTurn.id)}
+          >
+            <span className="pane-chip-text">±{lastTurn.review.files.length}</span>
+          </button>
+        )}
+        {limitResumeAt != null && (
+          <button
+            type="button"
+            className="pane-chip pane-chip--resume"
+            title={t("autoContinue.chipTitle")}
+            onClick={() => cancelLimitResume(sessionId)}
+          >
+            <span className="pane-chip-text">{t("autoContinue.chip", { time: new Date(limitResumeAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) })}</span>
+          </button>
+        )}
+        {meta.background && meta.agent === "claude" && !meta.remote && (
+          <span className="pane-chip pane-chip--remote" title={t("background.chipTitle")}>
+            <span className="pane-chip-text">{t("background.chip")}</span>
+          </span>
+        )}
+        {remoteHost && (
+          <span className="pane-chip pane-chip--remote" title={t("pane.remoteTitle", { host: remoteHost, dir: meta.cwd })}>
+            <span className="pane-chip-text">{remoteHost}</span>
+          </span>
+        )}
+        {meta.devPort != null && meta.worktree && !meta.remote && (
+          <span className="pane-chip" title={t("devPorts.chipTitle", { port: meta.devPort })}>
+            <span className="pane-chip-text">:{meta.devPort}</span>
           </span>
         )}
         {branch && (
@@ -455,7 +501,7 @@ export const PaneHeader = memo(function PaneHeader({ sessionId, groupId, index, 
         )}
         <button
           type="button"
-          className={`pane-icon-btn${menuAnchor || appMenu.isOpen ? " is-active" : ""}`}
+          className={`pane-icon-btn pane-icon-btn--more${menuAnchor || appMenu.isOpen ? " is-active" : ""}`}
           title={t("pane.more")}
           aria-label={t("pane.moreActions")}
           aria-haspopup="menu"

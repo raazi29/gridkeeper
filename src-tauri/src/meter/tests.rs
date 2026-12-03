@@ -483,6 +483,7 @@ fn claude_spec(fx: &AdapterFx, id: &str, args: Vec<String>) -> crate::types::Ses
         resume: crate::types::ResumeMode::None,
         agent_session_id: Some("0f8fad5b-d9cb-469f-a165-70867728950e".into()),
         preset: None,
+        remote: None,
         cols: 80,
         rows: 24,
     }
@@ -518,14 +519,24 @@ fn claude_launch_plan_injects_settings_before_user_args() {
     assert!(!file.exists());
     assert!(!hub.hooks_active(id));
 
-    // Hooks switched off: the file has only the status line.
+    // Hooks and the heavy-command gate switched off: the file has only the status line.
     let mut fx = fx;
     fx.settings.claude_hooks = false;
+    fx.settings.heavy_gate = false;
     let id = "adapter-nohooks";
     crate::adapters::resolve_launch(&claude_spec(&fx, id, vec![]), &fx.profiles, &fx.settings).unwrap();
     let json: serde_json::Value = serde_json::from_slice(&std::fs::read(hub.dir().join(settings_name(id))).unwrap()).unwrap();
     assert!(json.get("hooks").is_none() && json.get("statusLine").is_some());
     assert!(!hub.hooks_active(id));
+    hub.forget(id);
+
+    // The gate alone (status hooks off): the same file also carries its PreToolUse hook.
+    fx.settings.heavy_gate = true;
+    let id = "adapter-gate";
+    crate::adapters::resolve_launch(&claude_spec(&fx, id, vec![]), &fx.profiles, &fx.settings).unwrap();
+    let json: serde_json::Value = serde_json::from_slice(&std::fs::read(hub.dir().join(settings_name(id))).unwrap()).unwrap();
+    assert!(json["hooks"]["PreToolUse"][0]["hooks"][0]["command"].as_str().unwrap().contains(gate::FLAG));
+    assert!(json["hooks"].get("PermissionRequest").is_none() && json.get("statusLine").is_some());
     hub.forget(id);
 }
 
@@ -542,11 +553,23 @@ fn claude_launch_plan_skips_custom_settings_and_respects_the_toggle() {
     let m = hub.get(id).unwrap();
     assert_eq!((m.status, m.note.as_deref()), (MeterStatus::CustomSettings, Some(launch::NOTE_CUSTOM_SETTINGS)));
 
-    // Toggle off: nothing injected, nothing noted.
+    // Toggle off (and the gate off): nothing injected, nothing noted.
     fx.settings.cost_meter = false;
+    fx.settings.heavy_gate = false;
     let id = "adapter-off";
     let plan = crate::adapters::resolve_launch(&claude_spec(&fx, id, vec![]), &fx.profiles, &fx.settings).unwrap();
     assert!(!plan.args.iter().any(|a| a == "--settings"));
     assert!(hub.get(id).is_none());
+
+    // Meter off, gate on: a settings file with only the gate's hook, and no meter entry.
+    fx.settings.heavy_gate = true;
+    let id = "adapter-gate-only";
+    let plan = crate::adapters::resolve_launch(&claude_spec(&fx, id, vec![]), &fx.profiles, &fx.settings).unwrap();
+    let at = plan.args.iter().position(|a| a == "--settings").expect("gate settings");
+    let json: serde_json::Value = serde_json::from_slice(&std::fs::read(&plan.args[at + 1]).unwrap()).unwrap();
+    assert!(json["hooks"]["PreToolUse"][0]["hooks"][0]["command"].as_str().unwrap().contains(gate::FLAG));
+    assert!(json.get("statusLine").is_none());
+    assert!(hub.get(id).is_none());
+    hub.forget(id);
     hub.forget("adapter-custom");
 }

@@ -4,21 +4,27 @@
 // items (pure apart from the actions the items run, so it is unit-tested with a plain state object).
 //
 // Rules: every destructive action confirms (close of a live session, force stop, restart of a live
-// session, and stop from a surface where the pane is not on screen); nothing here types into an agent —
+// session, and stop from a surface where the pane is not on screen); nothing here types into an agent without
+// a confirmation (the context saver asks before its first line and again before /clear) —
 // "Message…" only opens the Broadcast composer with the session preselected.
 
 import { confirmCloseSession, confirmForceStop, focusSession, jumpToSession } from "../../actions/commands";
 import { openPort } from "../../actions/browser";
 import { messageSessions } from "../../actions/groupActions";
 import { handoffSubmenu } from "../../actions/handoff";
+import { compactNow, handoffAndStartFresh } from "../../actions/contextSaver";
+import { runTerminalCheck } from "../../actions/terminalCheck";
 import { testRunMenuItems } from "../testrun/menus";
 import { isBrowserMeta } from "../../lib/browserPanes";
 import { isBrowserCapable, openAgentBrowser, sessionRow, setBrowserEnabled, useAgentBrowser } from "../agentBrowser/store";
 import { usePorts } from "../../store/ports";
 import { toggleSessionMute } from "../../actions/notifyPrefs";
-import { clearSession, copyOutput, hideView, restartSession, showView, startSession, stopSession } from "../../actions/sessions";
+import { canSwitch, continueOnAccount, otherAccounts } from "../../actions/accountSwitch";
+import { clearSession, copyOutput, disconnectSession, hideView, restartSession, showView, startSession, stopSession } from "../../actions/sessions";
 import { BUILTIN_ROLES, isBuiltinRole, roleInfo } from "../../lib/roles";
 import type { AgentKind, ResumeMode, SessionId } from "../../lib/types";
+import { sendPageErrors } from "../../actions/pageErrors";
+import { lastTurn, openTurn } from "../../actions/turnLedger";
 import { findGroupOf, isLive, useApp } from "../../store/appStore";
 import { useFind } from "../../store/findStore";
 import { requestRename } from "../../store/renameRequest";
@@ -62,6 +68,12 @@ export interface SessionMenuState {
   resume: ResumeMode;
   /** Claude Code / Codex: the agent browser opt-in (undefined for other agents). */
   agentBrowser?: { enabled: boolean; launched: boolean };
+  /** Runs on a remote machine over SSH. */
+  remote?: boolean;
+  /** Claude background mode: the agent outlives the pane's process. */
+  background?: boolean;
+  /** The id of the pane's last recorded agent turn (turn ledger), if any. */
+  lastTurnId?: string | null;
 }
 
 export function sessionMenuState(id: SessionId): SessionMenuState {
@@ -71,6 +83,9 @@ export function sessionMenuState(id: SessionId): SessionMenuState {
   const rt = s.runtime[id];
   return {
     exists: !!meta,
+    remote: !!meta?.remote,
+    background: !!meta?.background && meta.agent === "claude" && !meta.remote,
+    lastTurnId: lastTurn(id)?.id ?? null,
     isBrowser: isBrowserMeta(meta),
     ports: (usePorts.getState().bySession[id] ?? []).map((p) => p.port),
     name: meta?.name ?? t("command.sessionFallbackName"),
@@ -192,6 +207,7 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
   if (st.isBrowser) {
     // Browser panes (their own header menu has the navigation items): no process actions, no input.
     if (!inPane) items.push({ label: t("menu.session.jump"), hint: keyHint(t("keys.enter")), onSelect: goto });
+    items.push({ label: t("menu.session.sendPageErrors"), onSelect: () => void sendPageErrors(id) });
     items.push({ label: t("menu.session.rename"), onSelect: rename }, "separator", { label: t("common.close"), danger: true, onSelect: () => void confirmCloseSession(id) });
     return items;
   }
@@ -242,16 +258,43 @@ export function buildSessionMenu(id: SessionId, ctx: SessionMenuCtx, st: Session
       hint: shortcutHint("session.maximize"),
       onSelect: () => st.groupId && useApp.getState().updateLayout(st.groupId, { maximized: st.maximized ? null : id }),
     });
+    // Text overlapping / past the edge / doubled: what the pane measured and told the agent, and Refit.
+    if (!st.hidden) items.push({ label: t("menu.session.terminalCheck"), onSelect: () => void runTerminalCheck(id) });
   }
 
   // ---- lifecycle
   items.push("separator");
   const conv = isConversational(st.agent);
+  // Move the conversation to another Claude account (e.g. at a usage limit): accountSwitch.ts asks first.
+  if (st.agent === "claude" && canSwitch(id)) {
+    const others = otherAccounts(useApp.getState().profiles, useApp.getState().persisted.sessions.find((m) => m.id === id)?.profileId ?? null);
+    if (others.length > 0)
+      items.push({
+        label: t("menu.session.continueOnAccount"),
+        children: others.map((p) => ({ label: p.name, onSelect: () => void continueOnAccount(id, p.id) })),
+      });
+  }
+  if (st.live && st.agent === "claude") {
+    items.push({
+      label: t("menu.session.context"),
+      children: [
+        { label: t("menu.session.handoffFresh"), onSelect: () => void handoffAndStartFresh(id) },
+        { label: t("menu.session.compact"), onSelect: () => void compactNow(id) },
+      ],
+    });
+  }
+  if (st.lastTurnId) {
+    const turnId = st.lastTurnId;
+    items.push({ label: t("menu.session.reviewTurn"), onSelect: () => openTurn(turnId) });
+  }
   if (st.live) {
     items.push(
       { label: conv ? t("menu.session.restartResume") : t("common.restart"), hint: keyHint("R"), onSelect: () => void confirmRestart(id, st.name, { mode: "continue" }, true) },
       ...(conv ? [{ label: t("menu.session.restartFresh"), onSelect: () => void confirmRestart(id, st.name, { mode: "none" }, true) } as MenuAction] : []),
       { label: t("common.stop"), hint: keyHint("S"), onSelect: () => void (offscreen(surface) ? confirmStop(id, st.name) : stopSession(id, false)) },
+      // Remote: the agent runs in tmux on the server; Disconnect leaves it working there (Start reattaches).
+      ...(st.remote ? [{ label: t("menu.session.disconnect"), onSelect: () => void disconnectSession(id) } as MenuAction] : []),
+      ...(st.background ? [{ label: t("menu.session.disconnectBackground"), onSelect: () => void disconnectSession(id) } as MenuAction] : []),
       { label: t("menu.session.forceStop"), danger: true, onSelect: () => void confirmForceStop(id) },
     );
   } else {

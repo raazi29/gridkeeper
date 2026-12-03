@@ -2,6 +2,8 @@
 
 import { EXPERIENCE_COMMANDS } from "./experienceCommands";
 import { notify } from "./notify";
+import { compactNow, handoffAndStartFresh } from "./contextSaver";
+import { checkOverlaps } from "./overlaps";
 import {
   clearSession,
   closeSession,
@@ -370,6 +372,23 @@ export const COMMANDS: Command[] = withTitles([
       if (id) return confirmForceStop(id);
     },
   },
+  { id: "workspace.checkOverlaps", category: "Workspace", run: () => checkOverlaps() },
+  {
+    id: "session.handoffFresh",
+    category: "Session",
+    run: () => {
+      const id = requireTerminal();
+      if (id) return handoffAndStartFresh(id);
+    },
+  },
+  {
+    id: "session.compact",
+    category: "Session",
+    run: () => {
+      const id = requireTerminal();
+      if (id) return compactNow(id);
+    },
+  },
   { id: "session.maximize", category: "Layout", run: toggleMaximize },
   {
     id: "session.copyOutput",
@@ -520,13 +539,25 @@ export function runCommand(id: string): void {
 /** Keep per-group "last focused session" in sync with the store (call once). */
 export function installFocusTracking(): () => void {
   let prev = useApp.getState().focusedSessionId;
-  return useApp.subscribe((s) => {
+  const unsub = useApp.subscribe((s) => {
     if (s.focusedSessionId === prev) return;
     prev = s.focusedSessionId;
     if (!prev) return;
     const loc = findGroupOf(prev);
     if (loc) useUi.getState().rememberFocus(loc.group.id, prev);
   });
+  // A mouse click on a top bar or status bar button (layout preset, panels, pause) must not take the keyboard
+  // away from the terminal you were typing in. Menus and dialogs those buttons open hand focus back on close.
+  const onDown = (e: MouseEvent) => {
+    if (e.button !== 0 || !document.activeElement?.closest(".xterm")) return;
+    const b = (e.target as Element | null)?.closest?.("button");
+    if (b?.closest(".ws-header, .statusbar")) e.preventDefault();
+  };
+  document.addEventListener("mousedown", onDown, true);
+  return () => {
+    unsub();
+    document.removeEventListener("mousedown", onDown, true);
+  };
 }
 
 // ---- destructive workspace / group flows (shared by sidebar, tabs, palette) -----

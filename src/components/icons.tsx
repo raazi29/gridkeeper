@@ -88,6 +88,11 @@ export const IconTerminal = (p: P) => (
     <path d="M4.8 6.5L6.8 8l-2 1.5M8.5 10h2.7" />
   </Svg>
 );
+export const IconChevronUp = (p: P) => (
+  <Svg {...p}>
+    <path d="M4.5 9.5L8 6l3.5 3.5" />
+  </Svg>
+);
 export const IconChevronDown = (p: P) => (
   <Svg {...p}>
     <path d="M4.5 6.5L8 10l3.5-3.5" />

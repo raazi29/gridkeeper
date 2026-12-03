@@ -8,7 +8,9 @@ export type ResumeMode =
   | { mode: "continue" }
   | { mode: "session"; id: string }
   /** The agent's own interactive picker (claude --resume, codex resume). */
-  | { mode: "pick" };
+  | { mode: "pick" }
+  /** Show a Claude background session that runs outside Gridkeeper (claude attach <id>, src-tauri/src/claude_bg.rs). */
+  | { mode: "attach"; id: string };
 
 export interface EnvVar {
   key: string;
@@ -30,6 +32,8 @@ export interface SessionSpec {
   agentSessionId?: string | null;
   /** Catalog tool id for generic sessions, e.g. "hermes". */
   preset?: string | null;
+  /** Run on a remote machine over SSH (src-tauri/src/remote.rs). */
+  remote?: RemoteRef | null;
   cols: number;
   rows: number;
 }
@@ -403,6 +407,50 @@ export interface Settings {
   lowMemoryWarnings?: boolean;
   /** While memory is critically low, new launches wait until it recovers or "Launch anyway" (default on; needs lowMemoryWarnings). */
   lowMemoryHold?: boolean;
+  /** At critical memory, stop the largest process an agent started (never the agent, never in a shell pane). Default on. */
+  memoryAutoStop?: boolean;
+  /** Machines sessions can run on over SSH. */
+  remoteHosts?: RemoteHost[];
+  /** Claude panes: builds / tests / type checks wait while memory is short or another just started (default on). */
+  heavyGate?: boolean;
+  /** New worktrees get the source folder's ignored .env* / .dev.vars files (default on). */
+  worktreeEnvCopy?: boolean;
+  /** Panes in a worktree get their own PORT, 3100-3899 (default on). */
+  devPorts?: boolean;
+  /** Snapshot each agent turn: review (files, new dependencies, possible keys) and undo (default on). */
+  turnLedger?: boolean;
+}
+
+/** A machine sessions can run on over SSH (a VPS, an Oracle Cloud free VM, a home server). */
+export interface RemoteHost {
+  id: string;
+  name: string;
+  /** Host name, IP or an alias from ~/.ssh/config. */
+  host: string;
+  user: string;
+  port: number | null;
+  identityFile: string | null;
+  /** Folder new sessions start in on that machine ("~" when empty). */
+  defaultDir: string;
+}
+
+/** Where a session runs when it is not on this machine. */
+export interface RemoteRef {
+  hostId: string;
+  /** Folder on the remote machine (the host's default when empty). */
+  dir: string;
+}
+
+/** remote_check: what a server has. */
+export interface RemoteCheck {
+  ok: boolean;
+  system: string | null;
+  tmux: boolean;
+  claude: boolean;
+  codex: boolean;
+  git: boolean;
+  memAvailableMib: number | null;
+  error: string | null;
 }
 
 /** What happens when a workspace reaches its daily budget. Agents are never stopped automatically. */
@@ -526,6 +574,51 @@ export interface SessionMeta {
   lastExitCode: number | null;
   /** Team role (lead, scout, builder, reviewer, verifier or custom; [a-z0-9-], <= 24 chars). */
   role?: string | null;
+  /** Runs on a remote machine over SSH. */
+  remote?: RemoteRef | null;
+  /** Claude background mode: the agent outlives Gridkeeper; the pane attaches to it (actions/background.ts). */
+  background?: boolean;
+  /** The pane's current Claude background session (short id). */
+  backgroundId?: string | null;
+  /** Dev-server port given to this pane as PORT (worktree panes; lib/devPorts.ts). */
+  devPort?: number | null;
+}
+
+/** A folder's state at one moment, as a git tree (src-tauri/src/turns.rs). */
+export interface TurnSnapshot {
+  root: string;
+  common: string;
+  tree: string;
+  head: string | null;
+  branch: string | null;
+  skipped: number;
+  at: number;
+  /** ms the snapshot itself took (not the wait for another snapshot). */
+  ms?: number;
+}
+
+export interface TurnReview {
+  files: { status: string; path: string }[];
+  depsAdded: string[];
+  secrets: { path: string; line: number; kind: string }[];
+}
+
+export interface TurnUndoResult {
+  restored: number;
+  removed: number;
+  skipped: string[];
+  failed: string[];
+  backup: TurnSnapshot;
+}
+
+/** A Claude background session (claude agents --json --all). */
+export interface BgSession {
+  id: string;
+  sessionId: string | null;
+  status: string | null;
+  cwd: string | null;
+  /** Running now (has a process, not stopped). */
+  live: boolean;
 }
 
 export interface PersistedState {
@@ -590,6 +683,12 @@ export const DEFAULT_SETTINGS: Settings = {
   spendGuards: {},
   lowMemoryWarnings: true,
   lowMemoryHold: true,
+  memoryAutoStop: true,
+  remoteHosts: [],
+  heavyGate: true,
+  worktreeEnvCopy: true,
+  devPorts: true,
+  turnLedger: true,
 };
 
 // ---- Mission (shared task board file) ------------------------------------------------------------
@@ -1038,6 +1137,8 @@ export interface TestRunSettings {
   maxConcurrent: number;
   /** Default time limit per run, minutes. 1..240, default 15. */
   timeoutMin: number;
+  /** Run test runs on this remote machine (RemoteHost.id) instead of here (src-tauri/src/remote_tests.rs). */
+  remoteHostId?: string | null;
 }
 
 export const DEFAULT_TEST_RUN_SETTINGS: TestRunSettings = { maxConcurrent: 2, timeoutMin: 15 };
@@ -1101,6 +1202,8 @@ export interface TestRunInfo {
   headSha: string | null;
   /** Uncommitted / untracked files at start (and end); null = not a repository. */
   uncommitted: number | null;
+  /** Ran on this remote machine (its name), testing headSha as pushed to origin. */
+  remoteHost?: string | null;
 }
 
 export interface TestRunLog {
@@ -1287,6 +1390,7 @@ export type AgentBrowserInput =
 
 /** Emitted with a MemoryStatus when the memory level changes (not on every reading). */
 export const EVT_MEMORY_STATUS = "memory-status";
+export const EVT_MEMORY_STOPPED = "memory-stopped";
 
 /** Free commit (Windows) / available memory + swap (Linux) against the guard's thresholds. */
 export type MemoryLevel = "ok" | "low" | "critical";
@@ -1319,4 +1423,23 @@ export interface MemoryStatus {
   reserveHeld: boolean;
   /** Increases with every status Rust builds (events and memory_status): only a higher one replaces the last. */
   seq: number;
+  /** The largest process an agent started (null while "ok" or when none is large). */
+  runaway?: Runaway | null;
+}
+
+/** A large process inside a session's tree that is not the agent itself. */
+export interface Runaway {
+  sessionId: SessionId;
+  pid: number;
+  name: string;
+  /** The process and its descendants. */
+  bytes: number;
+  /** Creation time from the walk: passed back so a reused pid is never stopped. */
+  created: number;
+}
+
+/** `memory-stopped`: a runaway was stopped by the guard (auto) or on request. */
+export interface RunawayStopped {
+  runaway: Runaway;
+  auto: boolean;
 }

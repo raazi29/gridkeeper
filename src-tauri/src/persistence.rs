@@ -245,6 +245,20 @@ fn sanitize_settings(s: &mut Settings) {
     }
     s.keybindings.retain(|k, v| !has_nul(k) && !has_nul(v));
     crate::testrun::sanitize_settings(&mut s.test_runs);
+    // Remote hosts: unique non-empty ids, a host, no NUL; at most 32.
+    let mut ids = std::collections::HashSet::new();
+    s.remote_hosts.retain(|h| {
+        !h.id.trim().is_empty()
+            && !h.host.trim().is_empty()
+            && ![&h.id, &h.name, &h.host, &h.user, &h.default_dir].iter().any(|v| has_nul(v))
+            && !h.identity_file.as_deref().is_some_and(has_nul)
+            && ids.insert(h.id.clone())
+    });
+    s.remote_hosts.truncate(32);
+    // Test runs on a remote machine: only one that is still listed.
+    if !s.test_runs.remote_host_id.as_deref().is_some_and(|id| s.remote_hosts.iter().any(|h| h.id == id)) {
+        s.test_runs.remote_host_id = None;
+    }
 }
 
 /// Session role: lower-case `[a-z0-9-]`, at most 24 characters; anything else is dropped.
@@ -295,6 +309,20 @@ pub fn sanitize(mut state: PersistedState) -> (PersistedState, Vec<String>) {
             m.worktree = None;
         }
         m.role = m.role.as_deref().and_then(normalize_role);
+        if m.remote.as_ref().is_some_and(|r| r.host_id.trim().is_empty() || has_nul(&r.host_id) || has_nul(&r.dir)) {
+            m.remote = None;
+        }
+        // Background mode: local Claude panes only; the id is passed to `claude attach`/`stop`.
+        if m.agent != AgentKind::Claude || m.remote.is_some() {
+            m.background = false;
+        }
+        if !m.background || m.background_id.as_deref().is_some_and(|id| !crate::claude_bg::valid_id(id)) {
+            m.background_id = None;
+        }
+        // Attach is a launch of the moment, never a restore mode.
+        if matches!(m.resume_on_restore, ResumeMode::Attach { .. }) {
+            m.resume_on_restore = ResumeMode::Continue;
+        }
         match m.kind {
             PaneKind::Browser => {
                 // No process behind a browser pane: never auto-start; keep only safe URLs.
@@ -505,6 +533,10 @@ mod tests {
             resume_on_restore: ResumeMode::None,
             agent_session_id: None,
             preset: None,
+            remote: None,
+            background: false,
+            background_id: None,
+            dev_port: None,
             worktree: None,
             created_at: None,
             last_exit_code: None,
@@ -706,15 +738,15 @@ mod tests {
         let mut st = sample();
         st.workspaces[0].test_command = Some("  npm test  ".into());
         st.workspaces[0].groups[0].test_command = Some("cargo test\nrm -rf /".into());
-        st.settings.test_runs = TestRunSettings { max_concurrent: 50, timeout_min: 0 };
+        st.settings.test_runs = TestRunSettings { max_concurrent: 50, timeout_min: 0, remote_host_id: None };
         let (st, _) = sanitize(st);
         assert_eq!(st.workspaces[0].test_command.as_deref(), Some("npm test"));
         assert_eq!(st.workspaces[0].groups[0].test_command, None, "multi-line commands are dropped");
-        assert_eq!(st.settings.test_runs, TestRunSettings { max_concurrent: 8, timeout_min: 1 });
+        assert_eq!(st.settings.test_runs, TestRunSettings { max_concurrent: 8, timeout_min: 1, remote_host_id: None });
         // Older files without the fields load with defaults.
         let w: Workspace = serde_json::from_value(json!({"id":"w","name":"W","groups":[{"id":"g","name":"G"}]})).unwrap();
         assert_eq!((w.test_command, w.groups[0].test_command.clone()), (None, None));
-        assert_eq!(Settings::default().test_runs, TestRunSettings { max_concurrent: 2, timeout_min: 15 });
+        assert_eq!(Settings::default().test_runs, TestRunSettings { max_concurrent: 2, timeout_min: 15, remote_host_id: None });
     }
 
     #[test]

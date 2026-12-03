@@ -28,6 +28,15 @@
 //! - **Emergency reserve** (Windows). 64 MiB committed at startup, released on entering `critical` so
 //!   the host's own allocations (building this status, the WebView's IPC) still find commit; taken back
 //!   once the level is `ok` again. Linux overcommits, so untouched memory reserves nothing there.
+//! - **Runaways.** While memory is short the status also names the largest process an agent started
+//!   ([`find_runaway`], pure): at least [`RUNAWAY_MIN`], inside a session's tree, never the session's own
+//!   root and never an agent executable. In practice a test run, a dev server or a script that keeps
+//!   growing. The banner offers to stop it (`memory_stop_process`); at `critical`, with
+//!   `memory_auto_stop` on, the guard stops it itself (at most once per [`AUTO_STOP_GAP`], only in Claude
+//!   and Codex panes: in a shell or command pane the user started it by hand) and says so
+//!   (`memory-stopped`). A launcher shim's child (`cmd.exe` -> `node.exe` running the agent) counts as the
+//!   agent. Stopping one
+//!   process tree loses that run; running out of commit loses every agent at once.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -36,7 +45,10 @@ use std::time::Duration;
 use parking_lot::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::types::{AppError, AppResult, MemoryConsumer, MemoryLevel, MemoryStatus, EVT_MEMORY_STATUS};
+use crate::types::{
+    AgentKind, AppError, AppResult, MemoryConsumer, MemoryLevel, MemoryStatus, Runaway, RunawayStopped, SessionId,
+    SessionState, EVT_MEMORY_STATUS, EVT_MEMORY_STOPPED,
+};
 
 /// Interval between readings.
 pub const TICK: Duration = Duration::from_secs(5);
@@ -49,6 +61,10 @@ pub const RECOVER_MARGIN: u64 = 512 * MIB;
 pub const RESERVE_BYTES: usize = 64 << 20;
 /// Programs listed in the status.
 const TOP_N: usize = 5;
+/// Smallest process tree that counts as a runaway.
+pub const RUNAWAY_MIN: u64 = GIB;
+/// Automatic stops are at least this far apart: the freed commit takes a moment to show.
+pub const AUTO_STOP_GAP: Duration = Duration::from_secs(20);
 
 // ---------------------------------------------------------------------------
 // Levels (pure)
@@ -182,6 +198,144 @@ pub fn summarize(procs: &[ProcMem], host: u32, roots: &[u32], n: usize) -> Summa
 }
 
 // ---------------------------------------------------------------------------
+// Runaways (pure)
+// ---------------------------------------------------------------------------
+
+/// Agents themselves (and console hosts): never stopped, even inside another pane's tree.
+pub fn is_protected_exe(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let stem = n.strip_suffix(".exe").unwrap_or(&n);
+    matches!(
+        stem,
+        "claude" | "codex" | "gemini" | "opencode" | "aider" | "hermes" | "amp" | "cursor-agent" | "goose" | "conhost" | "openconsole"
+    )
+}
+
+/// Programs that only launch the real agent (Gridkeeper runs `.cmd` shims through `cmd.exe /d /c`).
+fn is_launcher(name: &str) -> bool {
+    let n = name.to_ascii_lowercase();
+    let stem = n.strip_suffix(".exe").unwrap_or(&n);
+    matches!(stem, "cmd" | "sh" | "dash")
+}
+
+struct Index<'a> {
+    by_pid: HashMap<u32, &'a ProcMem>,
+    children: HashMap<u32, Vec<u32>>,
+}
+
+fn index(procs: &[ProcMem]) -> Index<'_> {
+    let by_pid: HashMap<u32, &ProcMem> = procs.iter().map(|p| (p.pid, p)).collect();
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    for p in procs {
+        if p.ppid != 0 && p.ppid != p.pid {
+            children.entry(p.ppid).or_default().push(p.pid);
+        }
+    }
+    Index { by_pid, children }
+}
+
+impl Index<'_> {
+    fn tree(&self, root: u32) -> HashSet<u32> {
+        let mut out = HashSet::new();
+        descendants(&self.by_pid, &self.children, root, &mut out);
+        out
+    }
+    /// `pid` and its descendants, without descending into agent executables (another agent's tree
+    /// is that agent's, not this process's). Same PID-reuse guard as `descendants`.
+    fn subtree(&self, pid: u32) -> HashSet<u32> {
+        let mut out = HashSet::new();
+        if !self.by_pid.contains_key(&pid) {
+            return out;
+        }
+        let mut queue = VecDeque::from([pid]);
+        while let Some(cur) = queue.pop_front() {
+            if !out.insert(cur) {
+                continue;
+            }
+            let created = self.by_pid.get(&cur).map(|p| p.created).unwrap_or(0);
+            for &child in self.children.get(&cur).map(Vec::as_slice).unwrap_or(&[]) {
+                let Some(c) = self.by_pid.get(&child) else { continue };
+                if is_protected_exe(&c.name) || (created != 0 && c.created != 0 && c.created < created) {
+                    continue;
+                }
+                queue.push_back(child);
+            }
+        }
+        out
+    }
+    /// The session's own process(es): the root, and when the root is a launcher shim (`cmd.exe` running
+    /// an npm `.cmd`, `sh` running a script) its direct children too, since the agent itself (a `node.exe`
+    /// running Claude Code's or Codex's JavaScript) is one level down.
+    fn agent_pids(&self, root: u32) -> HashSet<u32> {
+        let mut out = HashSet::from([root]);
+        if self.by_pid.get(&root).is_some_and(|p| is_launcher(&p.name)) {
+            let created = self.by_pid.get(&root).map(|p| p.created).unwrap_or(0);
+            for &c in self.children.get(&root).map(Vec::as_slice).unwrap_or(&[]) {
+                let cc = self.by_pid.get(&c).map(|p| p.created).unwrap_or(0);
+                if created == 0 || cc == 0 || cc >= created {
+                    out.insert(c);
+                }
+            }
+        }
+        out
+    }
+    fn bytes(&self, set: &HashSet<u32>) -> u64 {
+        set.iter().filter_map(|pid| self.by_pid.get(pid)).map(|p| p.bytes).sum()
+    }
+}
+
+/// The largest runaway over all `roots` (session id, root pid): a process inside a session's tree,
+/// not the root and not an agent executable, whose own tree (it and its descendants, protected
+/// executables left out) holds at least `min` bytes. Ties go to the lower pid.
+pub fn find_runaway(procs: &[ProcMem], roots: &[(SessionId, u32)], min: u64) -> Option<Runaway> {
+    let ix = index(procs);
+    let mut best: Option<Runaway> = None;
+    for (session, root) in roots {
+        let tree = ix.tree(*root);
+        let agent = ix.agent_pids(*root);
+        for &pid in &tree {
+            let Some(p) = ix.by_pid.get(&pid) else { continue };
+            if agent.contains(&pid) || is_protected_exe(&p.name) {
+                continue;
+            }
+            // A process's figure includes its descendants, so an outer process (npm, a shell running a
+            // script) wins over the worker inside it and stopping it takes the whole run.
+            let bytes = ix.bytes(&ix.subtree(pid));
+            if bytes < min {
+                continue;
+            }
+            let better = match &best {
+                None => true,
+                Some(b) => bytes > b.bytes || (bytes == b.bytes && pid < b.pid),
+            };
+            if better {
+                best = Some(Runaway { session_id: session.clone(), pid, name: p.name.clone(), bytes, created: p.created });
+            }
+        }
+    }
+    best
+}
+
+/// The processes to stop for `runaway`, checked against a fresh walk: the pid must still be inside
+/// `root`'s tree, not the root, not an agent, and (when both are known) created at the same time.
+/// Returns its tree (protected executables left out), the runaway first.
+pub fn stop_targets(procs: &[ProcMem], root: u32, pid: u32, created: u64) -> Option<Vec<u32>> {
+    let ix = index(procs);
+    if ix.agent_pids(root).contains(&pid) || !ix.tree(root).contains(&pid) {
+        return None;
+    }
+    let p = ix.by_pid.get(&pid)?;
+    if is_protected_exe(&p.name) || (created != 0 && p.created != 0 && created != p.created) {
+        return None;
+    }
+    let mut rest: Vec<u32> = ix.subtree(pid).into_iter().filter(|q| *q != pid).collect();
+    rest.sort_unstable();
+    let mut out = vec![pid];
+    out.extend(rest);
+    Some(out)
+}
+
+// ---------------------------------------------------------------------------
 // Platform
 // ---------------------------------------------------------------------------
 
@@ -302,7 +456,9 @@ mod plat {
     use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RELEASE, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc, VirtualFree};
     use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
     use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
-    use windows_sys::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::System::Threading::{
+        GetProcessTimes, OpenProcess, TerminateProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE,
+    };
 
     pub const SUPPORTED: bool = true;
 
@@ -437,6 +593,20 @@ mod plat {
         }
     }
 
+    /// Terminate one process. False when it could not be opened (gone, or not ours to stop).
+    pub fn terminate(pid: u32) -> bool {
+        // SAFETY: the handle is checked for null and closed after use.
+        unsafe {
+            let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+            if h.is_null() {
+                return false;
+            }
+            let ok = TerminateProcess(h, 1) != 0;
+            CloseHandle(h);
+            ok
+        }
+    }
+
     pub fn processes() -> Vec<ProcMem> {
         let mut out = Vec::with_capacity(512);
         // SAFETY: standard Toolhelp enumeration; `dwSize` is initialized as the API requires and the
@@ -514,6 +684,16 @@ mod plat {
         (limit > 0).then(|| Reading { limit, free: sys.available_memory().saturating_add(sys.free_swap()) })
     }
 
+    pub fn terminate(pid: u32) -> bool {
+        std::process::Command::new("kill")
+            .args(["-KILL", &pid.to_string()])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+    }
+
     pub fn processes() -> Vec<ProcMem> {
         procs::snapshot(Detail::Usage, false)
             .into_iter()
@@ -552,6 +732,10 @@ mod plat {
         Vec::new()
     }
 
+    pub fn terminate(_pid: u32) -> bool {
+        false
+    }
+
     #[derive(Default)]
     pub struct Reserve;
 
@@ -575,6 +759,8 @@ struct Monitor {
     /// None until the first reading.
     level: Option<MemoryLevel>,
     reserve: plat::Reserve,
+    /// When the guard last stopped a runaway by itself.
+    last_auto_stop: Option<std::time::Instant>,
 }
 
 static MONITOR: Mutex<Option<Monitor>> = Mutex::new(None);
@@ -626,16 +812,109 @@ fn build_status(app: &AppHandle, reading: Reading, level: MemoryLevel) -> Memory
         ..Default::default()
     };
     if level != MemoryLevel::Ok {
-        let roots: Vec<u32> = app
-            .try_state::<crate::state::AppCtx>()
-            .map(|ctx| ctx.sessions.root_pids().into_iter().map(|(_, pid)| pid).collect())
-            .unwrap_or_default();
-        let s = summarize(&plat::processes(), std::process::id(), &roots, TOP_N);
+        let roots = session_roots(app);
+        let pids: Vec<u32> = roots.iter().map(|(_, pid)| *pid).collect();
+        let procs = plat::processes();
+        let s = summarize(&procs, std::process::id(), &pids, TOP_N);
         status.top = s.top;
         status.agents_bytes = Some(s.agents_bytes);
         status.app_bytes = Some(s.app_bytes);
+        status.runaway = find_runaway(&procs, &roots, RUNAWAY_MIN);
     }
     status
+}
+
+/// (free, limit) of commit right now, with growable page files counted (the gate helper's reading).
+pub fn commit_reading() -> Option<(u64, u64)> {
+    plat::read().map(|r| (r.free, r.limit))
+}
+
+/// Live sessions' root processes.
+fn session_roots(app: &AppHandle) -> Vec<(SessionId, u32)> {
+    app.try_state::<crate::state::AppCtx>().map(|ctx| ctx.sessions.root_pids()).unwrap_or_default()
+}
+
+/// Stop `pid` (and its tree) if it is still a runaway of `session`: checked against a fresh walk.
+fn stop_runaway(app: &AppHandle, session: &str, pid: u32, created: u64) -> AppResult<Runaway> {
+    let root = session_roots(app)
+        .into_iter()
+        .find(|(id, _)| id == session)
+        .map(|(_, p)| p)
+        .ok_or_else(|| AppError::Invalid("That session is no longer running".into()))?;
+    let procs = plat::processes();
+    let targets = stop_targets(&procs, root, pid, created)
+        .ok_or_else(|| AppError::Invalid("That process has already exited or is not part of the session".into()))?;
+    let ix = index(&procs);
+    let set: HashSet<u32> = targets.iter().copied().collect();
+    let info = Runaway {
+        session_id: session.to_string(),
+        pid,
+        name: ix.by_pid.get(&pid).map(|p| p.name.clone()).unwrap_or_default(),
+        bytes: ix.bytes(&set),
+        created,
+    };
+    let stopped = targets.iter().filter(|p| plat::terminate(**p)).count();
+    if stopped == 0 {
+        return Err(AppError::Invalid(format!("Could not stop {} (pid {pid})", info.name)));
+    }
+    Ok(info)
+}
+
+/// The session's agent kind, when it is running.
+fn session_agent(app: &AppHandle, session: &str) -> Option<AgentKind> {
+    let ctx = app.try_state::<crate::state::AppCtx>()?;
+    ctx.sessions
+        .list()
+        .into_iter()
+        .find(|s| s.id == session && matches!(s.state, SessionState::Starting | SessionState::Running))
+        .map(|s| s.agent)
+}
+
+/// At `critical`, with `memory_auto_stop` on: stop the runaway named in `status` when it runs in a Claude
+/// or Codex pane and the last automatic stop was at least [`AUTO_STOP_GAP`] ago.
+fn auto_stop(app: &AppHandle, status: &MemoryStatus) {
+    if status.level != MemoryLevel::Critical {
+        return;
+    }
+    let Some(r) = status.runaway.as_ref() else { return };
+    let enabled = app.try_state::<crate::state::AppCtx>().is_some_and(|ctx| ctx.store.settings().memory_auto_stop);
+    // Agent panes only: in a shell or a custom-command pane the user started the process by hand.
+    if !enabled || !session_agent(app, &r.session_id).is_some_and(|k| matches!(k, AgentKind::Claude | AgentKind::Codex)) {
+        return;
+    }
+    {
+        let mut guard = MONITOR.lock();
+        let m = guard.get_or_insert_with(Monitor::default);
+        if m.last_auto_stop.is_some_and(|t| t.elapsed() < AUTO_STOP_GAP) {
+            return;
+        }
+        m.last_auto_stop = Some(std::time::Instant::now());
+    }
+    match stop_runaway(app, &r.session_id, r.pid, r.created) {
+        Ok(stopped) => {
+            tracing::warn!(
+                session = %stopped.session_id,
+                pid = stopped.pid,
+                name = %stopped.name,
+                mib = stopped.bytes / MIB,
+                "memory critical: stopped the largest process an agent started"
+            );
+            let _ = app.emit(EVT_MEMORY_STOPPED, &RunawayStopped { runaway: stopped, auto: true });
+        }
+        Err(e) => tracing::warn!(error = %e, pid = r.pid, "memory critical: could not stop the runaway"),
+    }
+}
+
+/// Stop a runaway named in a status (the banner's "Stop it").
+#[tauri::command]
+pub async fn memory_stop_process(app: AppHandle, session_id: String, pid: u32, created: u64) -> AppResult<Runaway> {
+    let handle = app.clone();
+    let stopped = tauri::async_runtime::spawn_blocking(move || stop_runaway(&handle, &session_id, pid, created))
+        .await
+        .map_err(|e| AppError::Other(format!("stop task failed: {e}")))??;
+    tracing::info!(pid = stopped.pid, name = %stopped.name, mib = stopped.bytes / MIB, "stopped a runaway on request");
+    let _ = app.emit(EVT_MEMORY_STOPPED, &RunawayStopped { runaway: stopped.clone(), auto: false });
+    Ok(stopped)
 }
 
 /// Whether a reading is sent to the frontend: on every level change (back to `ok` included) and on
@@ -665,6 +944,7 @@ fn tick(app: &AppHandle) {
     if let Err(e) = app.emit(EVT_MEMORY_STATUS, &status) {
         tracing::warn!(error = %e, "could not emit memory-status");
     }
+    auto_stop(app, &status);
 }
 
 /// Start the monitor thread (once, from `setup`). No-op where the guard is unsupported.
@@ -786,6 +1066,67 @@ mod tests {
         assert_eq!(names, vec![("claude.exe", 201, 2, 1300), ("chrome.exe", 400, 2, 900), ("old.exe", 500, 1, 900)]);
         assert_eq!(s.agents_bytes / MIB, 60 + 700 + 60 + 600 + 100);
         assert_eq!(s.app_bytes / MIB, 80 + 300 + 10);
+    }
+
+    #[test]
+    fn runaway_is_the_largest_process_tree_an_agent_started() {
+        let procs = vec![
+            p(100, 4, "gridkeeper.exe", 80, 10),
+            p(200, 100, "claude.exe", 900, 20), // session a root: never a runaway itself
+            p(201, 200, "node.exe", 300, 21),   // an MCP server: under the floor
+            p(202, 200, "bash.exe", 5, 22),     // a Bash tool call running a test suite
+            p(203, 202, "python.exe", 1500, 23),
+            p(204, 203, "python.exe", 700, 24),
+            p(300, 100, "pwsh.exe", 60, 30), // session b root
+            p(301, 300, "claude.exe", 2500, 31), // an agent inside a shell pane: protected
+            p(302, 301, "node.exe", 1200, 32),
+            // Pid reuse: claims session a's root as parent but was created before it.
+            p(500, 200, "old.exe", 9000, 5),
+        ];
+        let roots = vec![("a".to_string(), 200), ("b".to_string(), 300)];
+        let r = find_runaway(&procs, &roots, GIB).unwrap();
+        // bash.exe's tree (5 + 1500 + 700) beats the python inside it and the node under the shell pane's claude.
+        assert_eq!((r.session_id.as_str(), r.pid, r.name.as_str(), r.bytes / MIB), ("a", 202, "bash.exe", 2205));
+        assert_eq!(r.created, 22);
+        // Nothing big enough: none.
+        assert_eq!(find_runaway(&procs, &roots, 10 * GIB), None);
+        // The node under b's claude is found when it is the only one (claude itself is skipped).
+        let only_b = vec![("b".to_string(), 300)];
+        assert_eq!(find_runaway(&procs, &only_b, GIB).map(|r| r.pid), Some(302));
+    }
+
+    #[test]
+    fn an_agent_behind_a_launcher_shim_is_never_the_runaway() {
+        // Claude Code from npm: cmd.exe /c claude.cmd -> node.exe (the agent) -> bash -> python.
+        let procs = vec![
+            p(100, 4, "cmd.exe", 5, 10),
+            p(101, 100, "node.exe", 900, 11),
+            p(102, 101, "bash.exe", 5, 12),
+            p(103, 102, "python.exe", 1500, 13),
+        ];
+        let roots = vec![("a".to_string(), 100)];
+        assert_eq!(find_runaway(&procs, &roots, GIB).map(|r| r.pid), Some(102));
+        assert_eq!(stop_targets(&procs, 100, 101, 11), None, "the agent behind the shim");
+        assert_eq!(stop_targets(&procs, 100, 102, 12), Some(vec![102, 103]));
+    }
+
+    #[test]
+    fn stop_targets_check_the_fresh_walk() {
+        let procs = vec![
+            p(200, 100, "claude.exe", 900, 20),
+            p(202, 200, "bash.exe", 5, 22),
+            p(203, 202, "python.exe", 1500, 23),
+            p(205, 202, "codex.exe", 400, 25), // an agent started from the script: left alone
+            p(206, 205, "node.exe", 300, 26),
+            p(300, 100, "pwsh.exe", 60, 30),
+        ];
+        assert_eq!(stop_targets(&procs, 200, 202, 22), Some(vec![202, 203]));
+        assert_eq!(stop_targets(&procs, 200, 202, 99), None, "pid reused since the status");
+        assert_eq!(stop_targets(&procs, 200, 200, 20), None, "never the root");
+        assert_eq!(stop_targets(&procs, 300, 202, 22), None, "not in that session");
+        assert_eq!(stop_targets(&procs, 200, 205, 25), None, "never an agent");
+        assert_eq!(stop_targets(&procs, 200, 999, 0), None, "gone");
+        assert!(is_protected_exe("Claude.EXE") && is_protected_exe("codex") && !is_protected_exe("node.exe"));
     }
 
     #[test]

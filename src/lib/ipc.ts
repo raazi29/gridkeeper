@@ -8,6 +8,10 @@ import type {
   AccountsSnapshot,
   AgentAvailability,
   AgentKind,
+  BgSession,
+  TurnReview,
+  TurnSnapshot,
+  TurnUndoResult,
   BranchSummary,
   BranchFiles,
   MissionChanged,
@@ -68,7 +72,7 @@ import type { AgentBrowserActivity, AgentBrowserInput, AgentBrowserState } from 
 import { EVT_AGENT_BROWSER_ACTIVITY, EVT_AGENT_BROWSER_STATE } from "./types";
 // Low-memory guard
 import type { MemoryStatus } from "./types";
-import { EVT_MEMORY_STATUS } from "./types";
+import { EVT_MEMORY_STATUS, EVT_MEMORY_STOPPED, type RemoteCheck, type RemoteHost, type Runaway, type RunawayStopped } from "./types";
 
 export interface AppInfo {
   version: string;
@@ -79,7 +83,12 @@ export interface AppInfo {
   benchScriptsDir: string | null;
   /** GRIDKEEPER_SANDBOX name when this is an isolated test instance (own data folder, no single-instance lock). */
   sandbox: string | null;
+  /** The previous run ended without a normal quit (crash, kill, power loss): src-tauri/src/run_marker.rs. */
+  previousRunUnclean?: boolean;
 }
+
+/** Called with everything typed into a session (the turn ledger watches for a submitted prompt). */
+export const inputObservers = new Set<(id: SessionId, data: string) => void>();
 
 export const ipc = {
   sessionStart: (spec: SessionSpec) => invoke<SessionInfo>("session_start", { spec }),
@@ -87,7 +96,16 @@ export const ipc = {
   sessionAttach: (id: SessionId, channel: Channel<ArrayBuffer>) =>
     invoke<SessionInfo>("session_attach", { id, channel }),
   sessionDetach: (id: SessionId) => invoke<void>("session_detach", { id }),
-  sessionWrite: (id: SessionId, data: string) => invoke<void>("session_write", { id, data }),
+  sessionWrite: (id: SessionId, data: string) => {
+    for (const f of inputObservers) {
+      try {
+        f(id, data);
+      } catch {
+        /* an observer must never cost a keystroke */
+      }
+    }
+    return invoke<void>("session_write", { id, data });
+  },
   /** Raw bytes (xterm onBinary). */
   sessionWriteBinary: (id: SessionId, data: number[]) => invoke<void>("session_write_binary", { id, data }),
   sessionResize: (id: SessionId, cols: number, rows: number) =>
@@ -171,6 +189,12 @@ export const ipc = {
   /** App key bindings (canonical combos) that a focused page must hand to the app. */
   browserViewSetShortcuts: (combos: string[]) => invoke<void>("browser_view_set_shortcuts", { combos }),
   browserViewDevtools: (paneId: string) => invoke<void>("browser_view_devtools", { paneId }),
+  // Turn ledger (src-tauri/src/turns.rs): git-tree snapshots of a folder, a turn's review, a three-way undo.
+  turnSnapshot: (cwd: string) => invoke<TurnSnapshot>("turn_snapshot", { cwd }),
+  turnReview: (from: TurnSnapshot, to: TurnSnapshot) => invoke<TurnReview>("turn_review", { from, to }),
+  turnUndo: (cwd: string, from: TurnSnapshot, to: TurnSnapshot) => invoke<TurnUndoResult>("turn_undo", { cwd, from, to }),
+  /** The page's uncaught exceptions and console errors (src-tauri/src/page_errors.rs); `clear` empties them. */
+  browserPageErrors: (paneId: string, clear: boolean) => invoke<string[]>("browser_page_errors", { paneId, clear }),
 
   diagnosticsSnapshot: () => invoke<Diagnostics>("diagnostics_snapshot"),
   diagnosticsExport: (frontend: unknown) => invoke<string>("diagnostics_export", { frontend }),
@@ -236,6 +260,20 @@ export const ipc = {
   // Low-memory guard: fresh reading with the guard's level, for the initial read only (every update then
   // arrives via onMemoryStatus). The program list is only filled while the level is not "ok".
   memoryStatus: () => invoke<MemoryStatus>("memory_status"),
+  /** Stop a runaway named in a status (checked against a fresh process walk; never the agent itself). */
+  memoryStopProcess: (r: Runaway) => invoke<Runaway>("memory_stop_process", { sessionId: r.sessionId, pid: r.pid, created: r.created }),
+  // Remote hosts (remote.rs): batch-mode ssh, no prompts.
+  remoteCheck: (host: RemoteHost) => invoke<RemoteCheck>("remote_check", { host }),
+  /** End a remote session's tmux session on the server (best effort). */
+  remoteStop: (hostId: string, sessionId: string) => invoke<void>("remote_stop", { hostId, sessionId }),
+  /** Copy a Claude conversation's files to another account's folder (account_switch.rs). Profile null = Default. */
+  claudeCopyConversation: (fromProfile: string | null, toProfile: string | null, conversationId: string) =>
+    invoke<number>("claude_copy_conversation", { fromProfile, toProfile, conversationId }),
+  // Claude background sessions (src-tauri/src/claude_bg.rs): run under Claude Code's own service, outlive the app.
+  claudeBgStart: (profileId: string | null, cwd: string, resume: string | null, args: string[]) =>
+    invoke<{ id: string; sessionId: string | null }>("claude_bg_start", { profileId, cwd, resume, args }),
+  claudeBgList: (profileId: string | null) => invoke<BgSession[]>("claude_bg_list", { profileId }),
+  claudeBgStop: (profileId: string | null, id: string, remove: boolean) => invoke<void>("claude_bg_stop", { profileId, id, remove }),
   // Brain: long-term project memory in <projectDir>/.gridkeeper/brain/ (notes/, inbox/, generated INDEX.md).
   // Agents' direct edits arrive as EVT_MISSION_CHANGED with file "brain" while a mission watch is held.
   /** Every note and suggestion; missing folder = exists false. Also refreshes a stale INDEX.md. */
@@ -353,4 +391,8 @@ export function onAgentBrowserActivity(cb: (a: AgentBrowserActivity) => void): P
 
 export function onMemoryStatus(cb: (s: MemoryStatus) => void): Promise<UnlistenFn> {
   return listen<MemoryStatus>(EVT_MEMORY_STATUS, (e) => cb(e.payload));
+}
+
+export function onMemoryStopped(cb: (s: RunawayStopped) => void): Promise<UnlistenFn> {
+  return listen<RunawayStopped>(EVT_MEMORY_STOPPED, (e) => cb(e.payload));
 }

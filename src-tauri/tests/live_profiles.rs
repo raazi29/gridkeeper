@@ -83,6 +83,7 @@ fn live_seed_detect_and_launch_plans() {
             resume: ResumeMode::Continue,
             agent_session_id: None,
             preset: None,
+            remote: None,
             cols: 80,
             rows: 24,
         };

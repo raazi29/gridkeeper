@@ -11,6 +11,7 @@ import { disposeTerminal, focusTerminal } from "../terminal/registry";
 import { PaneFindBar } from "../components/FindBar";
 import { PaneHeader, useRuntimeView } from "./PaneHeader";
 import { currentPaneDrag, endPaneDrag } from "./paneDrag";
+import { keepsFocus } from "./paneFocus";
 import { BrowserPane } from "./BrowserPane";
 import { useSaberBlade, type BladeState } from "./saberBlade";
 import { useT } from "../i18n";
@@ -85,10 +86,15 @@ const TerminalPane = memo(function TerminalPane({ sessionId, groupId, index, cou
     (e: MouseEvent) => {
       if (useApp.getState().focusedSessionId !== sessionId) useApp.getState().setFocused(sessionId);
       const target = e.target as HTMLElement;
-      // Keyboard focus to the terminal, except for controls and the terminal itself (xterm focuses itself).
-      if (target.closest("input, button, textarea, [role=menu], .xterm, .pane-name")) return;
+      // Keyboard focus follows the pane you clicked: the highlighted pane is the one you type into. Text
+      // fields, menus and the terminal itself (xterm focuses itself) keep their own focus; overlay buttons
+      // (Start, Retry) may keep it too. Header buttons never take it: their menus and dialogs hand focus back
+      // to the terminal when they close, and a plain button like Maximize leaves it there.
+      if (target.closest("input, textarea, select, [role=menu], .xterm")) return;
+      if (target.closest(".pane-header button")) e.preventDefault();
+      else if (target.closest("button")) return;
       requestAnimationFrame(() => {
-        if (document.activeElement?.tagName !== "INPUT") focusTerminal(sessionId);
+        if (!keepsFocus(document.activeElement)) focusTerminal(sessionId);
       });
     },
     [sessionId],
@@ -109,7 +115,7 @@ const TerminalPane = memo(function TerminalPane({ sessionId, groupId, index, cou
     overlay = (
       <div className="pane-overlay pane-overlay--solid">
         <div className="pane-overlay-text">{t("pane.hiddenView")}</div>
-        <button type="button" className="lay-btn lay-btn--ghost" onClick={() => showView(sessionId)}>
+        <button type="button" className="btn btn-default btn-sm" onClick={() => showView(sessionId)}>
           {t("pane.show")}
         </button>
       </div>
@@ -118,11 +124,11 @@ const TerminalPane = memo(function TerminalPane({ sessionId, groupId, index, cou
     overlay = (
       <div className="pane-overlay pane-overlay--delayed">
         <div className="pane-overlay-actions">
-          <button type="button" className="lay-btn lay-btn--primary" onClick={() => start(false)}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => start(false)}>
             {t("common.start")}
           </button>
           {isAgent && (
-            <button type="button" className="lay-btn lay-btn--ghost" onClick={() => start(true)}>
+            <button type="button" className="btn btn-default btn-sm" onClick={() => start(true)}>
               {t("pane.startFresh")}
             </button>
           )}
@@ -137,10 +143,10 @@ const TerminalPane = memo(function TerminalPane({ sessionId, groupId, index, cou
           <div className="pane-error-title">{cwdGone ? t("pane.cwdUnavailable") : t("pane.failedToStart")}</div>
           {rt.message && <div className="pane-error-message">{rt.message}</div>}
           <div className="pane-overlay-actions">
-            <button type="button" className="lay-btn lay-btn--primary" onClick={() => start(false)}>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => start(false)}>
               {t("common.retry")}
             </button>
-            <button type="button" className="lay-btn lay-btn--ghost" onClick={() => void closeSession(sessionId)}>
+            <button type="button" className="btn btn-default btn-sm" onClick={() => void closeSession(sessionId)}>
               {t("common.close")}
             </button>
           </div>

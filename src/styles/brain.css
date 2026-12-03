@@ -4,8 +4,8 @@
 
 .br-modal {
   --br-line: var(--mc-line, var(--border-strong));
-  --br-fs: 11.5px;
-  --br-fs-micro: 10px;
+  --br-fs: calc(var(--fs-xs) + 0.5px);
+  --br-fs-micro: var(--fs-2xs);
   height: min(820px, calc(100vh - 48px));
 }
 .br-modal .modal-body {
@@ -125,7 +125,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  height: var(--control-h-xs);
   padding: 0 7px;
   border: 1px solid var(--br-line);
   border-radius: var(--radius-s);
@@ -165,9 +165,15 @@
   color: var(--text-0);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
-.br-btn.is-danger:hover:not(:disabled) {
+.br-btn.is-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+/* forget / discard look destructive at rest, not only on hover */
+.br-btn.is-danger:not(:disabled) {
   border-color: var(--err-line);
   color: var(--err-fg);
+}
+.br-btn.is-danger:hover:not(:disabled) {
   background: var(--err-soft);
 }
 .br-chip:focus-visible,
@@ -569,7 +575,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
+  height: var(--control-h-xs);
   padding: 0 8px;
   border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
   border-radius: var(--radius-s);

@@ -2,12 +2,15 @@
 
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { errorMessage, ipc } from "../lib/ipc";
-import type { AgentKind, ResumeMode, SessionId, SessionInfo, SessionMeta, SessionSpec, WorktreeRef } from "../lib/types";
+import type { AgentKind, EnvVar, RemoteRef, ResumeMode, SessionId, SessionInfo, SessionMeta, SessionSpec, WorktreeRef } from "../lib/types";
 import { isLive, shouldApplyStartResult, uid, useApp } from "../store/appStore";
 import { clearTerminal, getTerminalSize, writeLocalNotice } from "../terminal/registry";
 import { autoStartable, isBrowserMeta } from "../lib/browserPanes";
 import { dropNav, getNav } from "../browser/nav";
 import { notify } from "./notify";
+import { ensureBackground, isBackground, stopBackground } from "./background";
+import { devPortFor, wantsDevPort, withPort } from "../lib/devPorts";
+import { usePorts } from "../store/ports";
 import { launchGate, releaseHeld } from "../store/memguard";
 import { shellLabel } from "../lib/platform";
 import { t } from "../i18n";
@@ -50,6 +53,12 @@ export interface NewSessionOptions {
   resumeOnRestore?: ResumeMode;
   /** Never auto-retry this session after an early failure (e.g. a cancelled sign-in). */
   noAutoRetry?: boolean;
+  /** Run on a remote machine over SSH (`cwd` is then the folder there). */
+  remote?: RemoteRef | null;
+  /** Extra environment (e.g. CLAUDE_CONFIG_DIR for a Claude cloud task run as a command). */
+  env?: EnvVar[];
+  /** Claude only: the agent keeps running when Gridkeeper closes (actions/background.ts). */
+  background?: boolean;
 }
 
 export function newSession(o: NewSessionOptions): SessionId {
@@ -64,7 +73,7 @@ export function newSession(o: NewSessionOptions): SessionId {
     profileId: o.profileId ?? null,
     command: o.command ?? null,
     args: o.args ?? [],
-    env: [],
+    env: o.env ?? [],
     autoStart: o.autoStart ?? true,
     resumeOnRestore: o.resumeOnRestore ?? defaultResume(o.agent, !!tool?.supportsResume),
     preset: o.agent === "generic" ? (o.preset ?? null) : null,
@@ -73,6 +82,9 @@ export function newSession(o: NewSessionOptions): SessionId {
     createdAt: new Date().toISOString(),
     lastExitCode: null,
     role: o.role ?? null,
+    remote: o.remote ?? null,
+    background: !!o.background && o.agent === "claude" && !o.remote,
+    backgroundId: null,
   };
   if (o.noAutoRetry) noAutoRetry.add(meta.id);
   s.addSessionMeta(o.groupId, meta);
@@ -108,6 +120,8 @@ const STARTUP_FAIL_WINDOW_MS = 20_000;
 const lastResume = new Map<SessionId, ResumeMode>();
 const retried = new Set<SessionId>();
 const userStopped = new Set<SessionId>();
+/** The last exit of `id` was asked for (Stop / Close / Restart), so nothing may bring it back on its own. */
+export const stoppedByUser = (id: SessionId) => userStopped.has(id);
 /** Sessions that must never be retried automatically (sign-in panes). */
 const noAutoRetry = new Set<SessionId>();
 
@@ -135,7 +149,7 @@ export function maybeAutoRetry(info: SessionInfo) {
 export async function startSession(
   id: SessionId,
   resume: ResumeMode = { mode: "none" },
-  opts: { keepRetryBudget?: boolean; bypassMemoryHold?: boolean } = {},
+  opts: { keepRetryBudget?: boolean; bypassMemoryHold?: boolean; freshBackground?: boolean } = {},
 ): Promise<boolean> {
   const meta0 = useApp.getState().persisted.sessions.find((m) => m.id === id);
   // Browser panes have no process.
@@ -146,7 +160,8 @@ export async function startSession(
   if (!opts.keepRetryBudget) retried.delete(id);
   // Memory critically low: wait until it recovers or "Launch anyway" (store/memguard.ts, ADR-024). Restarts
   // skip it: their process was just stopped, holding them would only turn a restart into a stop.
-  if (!opts.bypassMemoryHold) {
+  // A remote session costs this machine one small ssh process: never held.
+  if (!opts.bypassMemoryHold && !meta0.remote) {
     await launchGate(id, meta0.name);
     // Released by a close, or a second start of the same pane won the race: no stagger slot needed.
     if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
@@ -168,7 +183,9 @@ export async function startSession(
     if (st.persisted.sessions.some((m) => m.id !== id && m.agent === "codex" && m.cwd.toLowerCase() === cwd))
       effectiveResume = { mode: "pick" };
   }
-  if (meta.agent === "claude") {
+  const background = isBackground(meta);
+  // Background panes: `claude --bg` picks the conversation id (ensureBackground below).
+  if (meta.agent === "claude" && !background) {
     if (resume.mode === "continue" && meta.agentSessionId) {
       // Resume the exact conversation this pane owns (falls back to a fresh pinned id in Rust if absent).
       effectiveResume = { mode: "session", id: meta.agentSessionId };
@@ -176,6 +193,18 @@ export async function startSession(
       agentSessionId = crypto.randomUUID();
       effectiveResume = { mode: "none" };
       st.updateSessionMeta(id, { agentSessionId });
+    }
+  }
+
+  // Worktree panes get their own dev-server port (lib/devPorts.ts), kept across restarts.
+  let env = meta.env;
+  if (wantsDevPort(meta, st.persisted.settings.devPorts !== false)) {
+    // Its own last run's ports (the list can lag the exit) don't count against it.
+    const listening = new Set(Object.entries(usePorts.getState().bySession).flatMap(([sid, ps]) => (sid === id ? [] : ps.map((p) => p.port))));
+    const port = devPortFor(meta, st.persisted.sessions, listening);
+    if (port) {
+      if (port !== meta.devPort) st.updateSessionMeta(id, { devPort: port });
+      env = withPort(meta.env, port);
     }
   }
 
@@ -187,10 +216,11 @@ export async function startSession(
     profileId: meta.profileId,
     command: meta.command,
     args: meta.args,
-    env: meta.env,
+    env,
     resume: effectiveResume,
     agentSessionId,
     preset: meta.preset ?? null,
+    remote: meta.remote ?? null,
     cols: size.cols,
     rows: size.rows,
   };
@@ -209,11 +239,18 @@ export async function startSession(
     bytesOut: 0,
   });
   try {
+    if (background) {
+      spec.resume = { mode: "attach", id: await ensureBackground(id, !!opts.freshBackground) };
+      spec.agentSessionId = null;
+      if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
+    }
     const info = await ipc.sessionStart(spec);
     if (shouldApplyStartResult(useApp.getState().runtime[id], info)) useApp.getState().setRuntime(info);
     return true;
   } catch (e) {
     const message = errorMessage(e);
+    // Closed while its background session was starting: nothing to report.
+    if (!useApp.getState().persisted.sessions.some((m) => m.id === id)) return false;
     useApp.getState().setRuntime({
       ...useApp.getState().runtime[id],
       state: { state: "failed", message },
@@ -223,18 +260,41 @@ export async function startSession(
   }
 }
 
-export async function stopSession(id: SessionId, force = false) {
-  if (isBrowserMeta(useApp.getState().persisted.sessions.find((m) => m.id === id))) return;
+/**
+ * Stop a session. A remote session's agent runs in tmux on the server, so stopping also ends it there
+ * unless `keepRemote` (Disconnect): then only the connection closes and the agent keeps working.
+ */
+export async function stopSession(id: SessionId, force = false, opts: { keepRemote?: boolean } = {}) {
+  const meta = useApp.getState().persisted.sessions.find((m) => m.id === id);
+  if (isBrowserMeta(meta)) return;
   userStopped.add(id);
   try {
     await ipc.sessionStop(id, force);
   } catch (e) {
     notify("error", errorMessage(e));
   }
+  // Awaited: a restart must not start `tmux new -A` before the old tmux session is gone.
+  if (meta?.remote && !opts.keepRemote) await stopRemote(meta.remote, id, meta.name);
+  // Background panes: stopping the attach client alone would leave the agent working.
+  if (meta && isBackground(meta) && !opts.keepRemote) await stopBackground(meta, false);
+}
+
+/** End a remote session's tmux session on the server; says so when it could not (e.g. the key needs a passphrase). */
+async function stopRemote(remote: RemoteRef, id: SessionId, name: string): Promise<void> {
+  try {
+    await ipc.remoteStop(remote.hostId, id);
+  } catch (e) {
+    notify("error", t("sessions.remoteStopFailed", { name, error: errorMessage(e) }));
+  }
+}
+
+/** Remote and background panes: close the connection, leave the agent running (reconnect with Start). */
+export function disconnectSession(id: SessionId) {
+  return stopSession(id, false, { keepRemote: true });
 }
 
 /** Wait until the session is no longer live (or timeout). */
-function waitForExit(id: SessionId, timeoutMs: number): Promise<boolean> {
+export function waitForExit(id: SessionId, timeoutMs: number): Promise<boolean> {
   return new Promise((resolve) => {
     if (!isLive(useApp.getState().runtime[id])) return resolve(true);
     const t = window.setTimeout(() => {
@@ -255,13 +315,14 @@ export async function restartSession(id: SessionId, resume: ResumeMode = { mode:
   if (isLive(useApp.getState().runtime[id])) {
     await stopSession(id, false);
     if (!(await waitForExit(id, 6000))) {
-      await stopSession(id, true);
+      await stopSession(id, true, { keepRemote: true }); // the server side was already ended above
       await waitForExit(id, 3000);
     }
   }
   clearTerminal(id);
   // A restart (single, or "Restart all" through groupActions) is never held by the low-memory guard.
-  return startSession(id, resume, { bypassMemoryHold: true });
+  // Only an explicit restart with a new conversation replaces a background pane's agent (actions/background.ts).
+  return startSession(id, resume, { bypassMemoryHold: true, freshBackground: resume.mode === "none" });
 }
 
 /** Close a pane: stops the process (caller confirms if live), forgets the session. */
@@ -275,7 +336,12 @@ export async function closeSession(id: SessionId) {
   }
   // The pane goes away at once; the process is stopped in the background (runtime events still arrive, so
   // waitForExit works without the meta) and the host entry is removed once it has exited.
+  const closing = useApp.getState().persisted.sessions.find((m) => m.id === id);
   useApp.getState().removeSessionMeta(id);
+  // A remote agent outlives its connection (tmux): closing the pane ends it on the server too.
+  if (closing?.remote) void stopRemote(closing.remote, id, closing.name);
+  // Likewise a background agent: stopped and removed from Claude Code's list (its conversation is kept).
+  if (closing && isBackground(closing)) void stopBackground(closing, true);
   // A launch held for memory ends here (the released startSession finds no meta and starts nothing).
   releaseHeld([id]);
   if (isLive(useApp.getState().runtime[id])) {
@@ -315,7 +381,8 @@ export function renameSession(id: SessionId, name: string) {
 }
 
 /** Called once after state hydration: restart sessions that were marked auto-start. */
-export async function restoreSessions() {
+/** Starts the panes a workspace restore should start; returns their ids. */
+export async function restoreSessions(): Promise<SessionId[]> {
   const { persisted, runtime } = useApp.getState();
   const inGroups = new Set(persisted.workspaces.flatMap((w) => w.groups.flatMap((g) => g.sessionIds)));
   // Terminal panes only: browser panes have no process (their URL reopens when the pane mounts).
@@ -326,4 +393,5 @@ export async function restoreSessions() {
     void startSession(m.id, m.resumeOnRestore);
     await new Promise((r) => setTimeout(r, 120));
   }
+  return toStart.map((m) => m.id);
 }

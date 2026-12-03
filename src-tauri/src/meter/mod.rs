@@ -18,6 +18,7 @@
 //! - **Ledger** ([`ledger`]): the spend guard's small per-day file (`<data>\spend-ledger.json`), owned
 //!   by the frontend (src/store/spend.ts); Rust only stores it.
 
+pub mod gate;
 pub mod helper;
 pub mod hooks;
 pub mod launch;

@@ -49,6 +49,9 @@
 }
 .findbar-btn {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 22px;
   height: var(--control-h-sm);
   padding: 0 5px;
